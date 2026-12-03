@@ -28,3 +28,35 @@ function tick(dt){
 }
 function T(s,px,py,sz=16,col='#fff',al='center'){x.fillStyle=col;x.font='600 '+sz+'px system-ui,sans-serif';x.textAlign=al;x.fillText(s,px,py)}
 function ov(a,l){x.fillStyle='rgba(10,20,10,.78)';x.fillRect(20,150,W-40,300);T(a,W/2,205,26,'#ffd86b');l.forEach((s,i)=>T(s,W/2,250+i*28,15));}
+function draw(){
+ let gd=x.createLinearGradient(0,0,0,H);gd.addColorStop(0,'#cfe6d0');gd.addColorStop(1,'#8fbf8a');x.fillStyle=gd;x.fillRect(0,0,W,H);
+ for(let k=0;k<5;k++){x.fillStyle=k%2?'#7fb069':'#9ccc7e';x.fillRect(0,110+k*100,W,100);x.fillStyle='rgba(0,0,0,.15)';x.fillRect(0,110+k*100,W,4)}
+ if(b.length){
+  const Tt=LV[lv],tg=Tt.G[Math.min(g,Tt.G.length-1)];
+  for(let i=0;i<b.length-1;i++){const a=pos(i),d=pos(i+1),mx=(a.x+d.x)/2,my=(a.y+d.y)/2;
+   x.strokeStyle='#6b4a2a';x.lineWidth=4;x.beginPath();x.moveTo(a.x,a.y);x.lineTo(d.x,d.y);x.stroke();
+   x.save();x.translate(mx,my);x.rotate(rot[i]||0);x.fillStyle='#b98b4a';x.beginPath();x.arc(0,0,9,0,7);x.fill();
+   x.strokeStyle='#8a6330';x.lineWidth=3;for(let k=0;k<4;k++){x.rotate(Math.PI/4);x.beginPath();x.moveTo(-13,0);x.lineTo(13,0);x.stroke()}x.restore()}
+  b.forEach((q,i)=>{const p=pos(i),R=b.length>5?23:26;
+   if(q.r>0){x.fillStyle='rgba(255,216,107,.45)';x.beginPath();x.arc(p.x,p.y,R+8+Math.sin(q.r*30)*3,0,7);x.fill()}
+   x.fillStyle=q.r>0?'#ffd86b':'#c98a3a';x.beginPath();x.arc(p.x,p.y,R,0,7);x.fill();
+   x.strokeStyle='#5a3a18';x.lineWidth=3;x.stroke();
+   T(i+1,p.x,p.y+6,18,'#3a2410');
+   if(tg.includes(i)&&st=='play')T('◆',p.x,p.y-R-10,18,ok>0?'#fff':'#e0a800');
+   if(q.d>0){x.fillStyle='rgba(30,100,200,.7)';x.beginPath();x.arc(p.x,p.y,R,0,7);x.fill()}});
+  const top=H-w*(H-110);x.fillStyle='rgba(40,120,200,.62)';x.beginPath();x.moveTo(0,H);x.lineTo(0,top);
+  for(let k=0;k<=W;k+=10)x.lineTo(k,top+Math.sin(k/22+performance.now()/400)*4);x.lineTo(W,H);x.fill();
+  x.fillStyle='rgba(10,20,10,.65)';x.fillRect(0,0,W,84);
+  T('Level '+(lv+1)+'  ·  Gate '+Math.min(g+1,Tt.G.length)+'/'+Tt.G.length,14,28,16,'#fff','left');
+  T('↻',W-26,30,24,'#ffd86b');
+  T('Flood '+Math.round(w*100)+'%',14,54,14,w>.7?'#ff8a7a':'#bfe0ff','left');
+  if(nt>0)T(note,W/2,74,15,'#ffd86b');
+  if(lv==0&&st=='play'){const h=b.findIndex((_,i)=>{const s=[i-1,i,i+1].filter(j=>j>=0&&j<b.length);return s.length==tg.length&&s.every((v,k)=>v==tg[k])});
+   if(h>=0)T('Hint: strike bell '+(h+1),W/2,H-24,15,'#fff')}
+  else if(st=='play')T('Match the exact ◆ chord. Links pass momentum.',W/2,H-24,13,'#fff');
+ }
+ if(st=='title')ov('Paddy Carillon',['Strike bells to ring the chord marked ◆.','Gears pass momentum to neighbour bells.','Match the chord exactly to open each gate','before monsoon runoff floods the terraces.','','Tap or click to start']);
+ if(st=='win')ov('Level 1 clear!',['The calm terraces are unlocked.','Level 2: coupled gears and surges.','','Tap or click for Level 2']);
+ if(st=='lose')ov('Flooded!',['The monsoon runoff overflowed.','','Tap or click to restart instantly']);
+ if(st=='done')ov('Both stages complete!',['The sluices sing in harmony.','','Tap or click to play again']);
+}
