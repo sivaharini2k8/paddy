@@ -62,3 +62,14 @@ function draw(){
 }
 let last=performance.now();
 (function loop(n){const dt=Math.min(.05,(n-last)/1000);last=n;tick(dt);draw();requestAnimationFrame(loop)})(last);
+c.addEventListener('pointerdown',e=>{
+ const r=c.getBoundingClientRect(),px=(e.clientX-r.left)*W/r.width,py=(e.clientY-r.top)*H/r.height;
+ if(st=='title')return begin(0);
+ if(st=='win')return begin(1);
+ if(st=='lose')return begin(lv);
+ if(st=='done')return begin(0);
+ if(Date.now()-lock<250)return;
+ if(px>W-50&&py<50)return begin(lv);
+ let best=-1,bd=40;b.forEach((_,i)=>{const p=pos(i),d=Math.hypot(p.x-px,p.y-py);if(d<bd){bd=d;best=i}});
+ if(best>=0)hit(best);
+});
