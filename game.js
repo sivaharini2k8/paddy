@@ -60,3 +60,5 @@ function draw(){
  if(st=='lose')ov('Flooded!',['The monsoon runoff overflowed.','','Tap or click to restart instantly']);
  if(st=='done')ov('Both stages complete!',['The sluices sing in harmony.','','Tap or click to play again']);
 }
+let last=performance.now();
+(function loop(n){const dt=Math.min(.05,(n-last)/1000);last=n;tick(dt);draw();requestAnimationFrame(loop)})(last);
