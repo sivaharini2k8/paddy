@@ -11,3 +11,18 @@ function begin(i){lv=i;b=[];for(let k=0;k<LV[i].n;k++)b.push({r:0,p:0,d:0});g=0;
 function ring(i,d){if(b[i].d>0)return;b[i].r=Math.max(b[i].r,d);snd(F[i])}
 function hit(i){if(b[i].d>0)return;ring(i,1.8);for(const j of[i-1,i+1])if(b[j]&&b[j].d<=0)b[j].p=.2}
 function on(){return b.map((q,i)=>q.r>0?i:-1).filter(i=>i>=0)}
+function tick(dt){
+ if(st!='play')return;
+ const T=LV[lv];w+=T.rate*dt;nt-=dt;
+ if(T.surge&&(sg-=dt)<=0){sg=7;w+=.05;const i=Math.floor(Math.random()*b.length);b[i].d=2.2;b[i].r=0;b[i].p=0;note='Monsoon surge!';nt=1.6}
+ b.forEach((q,i)=>{q.r-=dt;q.d-=dt;if(q.p>0){q.p-=dt;if(q.p<=0)ring(i,1.4)}});
+ for(let i=0;i<b.length-1;i++)rot[i]=(rot[i]||0)+((b[i].r>0||b[i+1].r>0)?5*dt:0);
+ const s=on(),t=T.G[g];
+ if(s.length==t.length&&s.every((v,k)=>v==t[k]))ok+=dt;else ok=0;
+ if(ok>.15){
+  ok=0;g++;w=Math.max(0,w-.2);
+  t.forEach((v,k)=>setTimeout(()=>snd(F[v]*2,1.4),k*90));
+  b.forEach(q=>{q.r=0;q.p=0});note='Gate unlocked!';nt=1.2;
+  if(g>=T.G.length)st=lv<1?'win':'done';
+ } else if(w>=1)st='lose';
+}
