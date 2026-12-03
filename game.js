@@ -26,3 +26,5 @@ function tick(dt){
   if(g>=T.G.length)st=lv<1?'win':'done';
  } else if(w>=1)st='lose';
 }
+function T(s,px,py,sz=16,col='#fff',al='center'){x.fillStyle=col;x.font='600 '+sz+'px system-ui,sans-serif';x.textAlign=al;x.fillText(s,px,py)}
+function ov(a,l){x.fillStyle='rgba(10,20,10,.78)';x.fillRect(20,150,W-40,300);T(a,W/2,205,26,'#ffd86b');l.forEach((s,i)=>T(s,W/2,250+i*28,15));}
