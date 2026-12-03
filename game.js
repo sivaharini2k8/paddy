@@ -72,13 +72,60 @@ function draw(){
    x.strokeStyle='#6b4a2a';x.lineWidth=4;x.beginPath();x.moveTo(a.x,a.y);x.lineTo(d.x,d.y);x.stroke();
    x.save();x.translate(mx,my);x.rotate(rot[i]||0);x.fillStyle='#b98b4a';x.beginPath();x.arc(0,0,9,0,7);x.fill();
    x.strokeStyle='#8a6330';x.lineWidth=3;for(let k=0;k<4;k++){x.rotate(Math.PI/4);x.beginPath();x.moveTo(-13,0);x.lineTo(13,0);x.stroke()}x.restore()}
-  b.forEach((q,i)=>{const p=pos(i),R=b.length>5?23:26;
-   if(q.r>0){x.fillStyle='rgba(255,216,107,.45)';x.beginPath();x.arc(p.x,p.y,R+8+Math.sin(q.r*30)*3,0,7);x.fill()}
-   x.fillStyle=q.r>0?'#ffd86b':'#c98a3a';x.beginPath();x.arc(p.x,p.y,R,0,7);x.fill();
-   x.strokeStyle='#5a3a18';x.lineWidth=3;x.stroke();
-   T(i+1,p.x,p.y+6,18,'#3a2410');
-   if(tg.includes(i)&&st=='play')T('◆',p.x,p.y-R-10,18,ok>0?'#fff':'#e0a800');
-   if(q.d>0){x.fillStyle='rgba(30,100,200,.7)';x.beginPath();x.arc(p.x,p.y,R,0,7);x.fill()}});
+  b.forEach((q,i)=>{
+  const p=pos(i),R=b.length>5?23:26;
+
+  // Bell glow
+  if(q.r>0){
+    const glow=x.createRadialGradient(
+      p.x,p.y,5,
+      p.x,p.y,R+15
+    );
+    glow.addColorStop(0,'rgba(255,245,160,0.8)');
+    glow.addColorStop(1,'rgba(255,216,107,0)');
+
+    x.fillStyle=glow;
+    x.beginPath();
+    x.arc(p.x,p.y,R+15,0,Math.PI*2);
+    x.fill();
+  }
+
+  // Bell body
+  const bell=x.createLinearGradient(
+    p.x-R,p.y-R,
+    p.x+R,p.y+R
+  );
+
+  bell.addColorStop(0,'#ffe58a');
+  bell.addColorStop(0.5,q.r>0?'#ffcf45':'#c98a3a');
+  bell.addColorStop(1,'#80501f');
+
+  x.fillStyle=bell;
+  x.beginPath();
+  x.arc(p.x,p.y,R,0,Math.PI*2);
+  x.fill();
+
+  // Bell border
+  x.strokeStyle='#5a3a18';
+  x.lineWidth=3;
+  x.stroke();
+
+  // Bell number
+  T(i+1,p.x,p.y+6,18,'#3a2410');
+
+  // Target marker
+  if(tg.includes(i)&&st=='play'){
+    T('◆',p.x,p.y-R-10,18,ok>0?'#fff':'#e0a800');
+  }
+
+  // Water damage indicator
+  if(q.d>0){
+    x.fillStyle='rgba(30,100,200,.7)';
+    x.beginPath();
+    x.arc(p.x,p.y,R,0,Math.PI*2);
+    x.fill();
+  }
+});
   const top=H-w*(H-110);x.fillStyle='rgba(40,120,200,.62)';x.beginPath();x.moveTo(0,H);x.lineTo(0,top);
   for(let k=0;k<=W;k+=10)x.lineTo(k,top+Math.sin(k/22+performance.now()/400)*4);x.lineTo(W,H);x.fill();
   x.fillStyle='rgba(10,20,10,.65)';x.fillRect(0,0,W,84);
