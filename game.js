@@ -5,3 +5,4 @@ const LV=[
 ];
 const F=[262,294,330,392,440,523];
 let lv=0,st='title',b=[],g=0,w=.2,ok=0,sg=7,note='',nt=0,rot=[],lock=0,aud;
+function snd(f,d=1.2,v=.12){try{aud=aud||new(window.AudioContext||window.webkitAudioContext)();const o=aud.createOscillator(),n=aud.createGain();o.type='triangle';o.frequency.value=f;n.gain.setValueAtTime(v,aud.currentTime);n.gain.exponentialRampToValueAtTime(.001,aud.currentTime+d);o.connect(n).connect(aud.destination);o.start();o.stop(aud.currentTime+d)}catch(e){}}
