@@ -1,0 +1,6 @@
+:root{--bg:#eef3e4;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#141c14}}
+:root[data-theme="dark"]{--bg:#141c14}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);display:flex;justify-content:center}
+canvas{width:100%;max-width:420px;height:auto;display:block;touch-action:manipulation;user-select:none}
