@@ -73,3 +73,8 @@ c.addEventListener('pointerdown',e=>{
  let best=-1,bd=40;b.forEach((_,i)=>{const p=pos(i),d=Math.hypot(p.x-px,p.y-py);if(d<bd){bd=d;best=i}});
  if(best>=0)hit(best);
 });
+addEventListener('keydown',e=>{
+ if(e.key=='r'||e.key=='R')return begin(lv);
+ if(st!='play'){if(e.key==' '||e.key=='Enter'){st=='win'?begin(1):st=='done'||st=='title'?begin(0):begin(lv)}return}
+ const i=parseInt(e.key)-1;if(i>=0&&i<b.length)hit(i);
+});
