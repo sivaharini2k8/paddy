@@ -33,6 +33,26 @@ let score2=0;
 let bestScore1=0;
 let bestScore2=0;
 
+// Phase 16 - Level Unlock System
+let level2Unlocked=false;
+
+function loadLevelUnlock() {
+  try {
+    level2Unlocked=localStorage.getItem('paddyLevel2Unlocked')==='true';
+  } catch(e) {
+    level2Unlocked=false;
+  }
+}
+
+function unlockLevel2() {
+  level2Unlocked=true;
+  try {
+    localStorage.setItem('paddyLevel2Unlocked','true');
+  } catch(e) {}
+}
+
+loadLevelUnlock();
+
 // Load saved best scores
 function loadBestScores() {
   try {
@@ -223,6 +243,12 @@ function drawCelebration() {
 }
 
 function begin(i) {
+  // Phase 16 - Prevent locked level access
+  if(i===1 && !level2Unlocked) {
+    st='title';
+    return;
+  }
+
   lv=i;
   b=[];
 
@@ -364,6 +390,11 @@ function tick(dt) {
     nt=1.2;
 
     if(g>=T.G.length) {
+      // Phase 16 - Unlock Level 2 after Level 1 completion
+      if(lv===0) {
+        unlockLevel2();
+      }
+
       // Phase 12 - Start transition
       transitionActive=true;
       transitionTime=0;
@@ -719,20 +750,21 @@ function draw() {
     }
   }
 
+  // Phase 16 - Updated title screen
   if(st=='title') ov('Paddy Carillon',[
     'Strike bells to ring the chord marked ◆.',
     'Gears pass momentum to neighbour bells.',
-    'Match the chord exactly to open each gate',
-    'before monsoon runoff floods the terraces.',
-    '',
-    'Tap or click to start'
+    'Match the chord exactly to open each gate.',
+    'Level 2: '+(level2Unlocked?'UNLOCKED':'LOCKED'),
+    'Tap upper area: Level 1',
+    'Tap lower area: Level 2'
   ]);
 
   if(st=='win') ov('Level 1 clear!',[
     'The calm terraces are unlocked.',
     'Level 1 Score: '+score1,
     'Level 1 Best: '+bestScore1,
-    'Level 2: coupled gears and surges.',
+    'Level 2: UNLOCKED!',
     '',
     'Tap or click for Level 2'
   ]);
@@ -755,7 +787,7 @@ function draw() {
   ]);
 
   // Phase 12 - Draw transition animation
-  if(st==='transition') {
+  if(st=='transition') {
     drawTransition();
   }
 
@@ -775,13 +807,20 @@ let last=performance.now();
   requestAnimationFrame(loop);
 })(last);
 
+// Pointer controls
 c.addEventListener('pointerdown',e=>{
   const r=c.getBoundingClientRect();
   const px=(e.clientX-r.left)*W/r.width;
   const py=(e.clientY-r.top)*H/r.height;
 
   if(st=='transition') return;
-  if(st=='title') return begin(0);
+
+  // Phase 16 - Choose level from title screen
+  if(st=='title') {
+    if(py>=300 && level2Unlocked) return begin(1);
+    return begin(0);
+  }
+
   if(st=='win') return begin(1);
   if(st=='lose') return begin(lv);
   if(st=='done') return begin(0);
@@ -809,13 +848,17 @@ c.addEventListener('pointerdown',e=>{
   }
 });
 
+// Keyboard controls
 addEventListener('keydown',e=>{
   if(e.key=='r'||e.key=='R') return begin(lv);
 
   if(st=='transition') return;
 
   if(st!='play') {
-    if(e.key==' '||e.key=='Enter') {
+    // Phase 16 - Press 2 to select unlocked Level 2
+    if(st==='title' && e.key==='2' && level2Unlocked) {
+      begin(1);
+    } else if(e.key==' '||e.key=='Enter') {
       st=='win'?begin(1):st=='done'||st=='title'?begin(0):begin(lv);
     }
     return;
