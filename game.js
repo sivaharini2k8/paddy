@@ -29,13 +29,55 @@ let celebrationActive=false;
 let score1=0;
 let score2=0;
 
+// Phase 15 - Best Score Tracking
+let bestScore1=0;
+let bestScore2=0;
+
+// Load saved best scores
+function loadBestScores() {
+  try {
+    bestScore1=Number(localStorage.getItem('paddyBestScore1')) || 0;
+    bestScore2=Number(localStorage.getItem('paddyBestScore2')) || 0;
+  } catch(e) {
+    bestScore1=0;
+    bestScore2=0;
+  }
+}
+
+loadBestScores();
+
 function currentScore() {
   return lv===0 ? score1 : score2;
+}
+
+function bestScore() {
+  return lv===0 ? bestScore1 : bestScore2;
+}
+
+function saveBestScores() {
+  try {
+    localStorage.setItem('paddyBestScore1',bestScore1);
+    localStorage.setItem('paddyBestScore2',bestScore2);
+  } catch(e) {}
+}
+
+function updateBestScore() {
+  if(lv===0 && score1>bestScore1) {
+    bestScore1=score1;
+    saveBestScores();
+  }
+
+  if(lv===1 && score2>bestScore2) {
+    bestScore2=score2;
+    saveBestScores();
+  }
 }
 
 function addScore(points) {
   if(lv===0) score1+=points;
   else score2+=points;
+
+  updateBestScore();
 }
 
 // Phase 7 - Improved Bell Sound
@@ -657,8 +699,11 @@ function draw() {
     T('↻',W-26,30,24,'#ffd86b');
     T('Flood '+Math.round(w*100)+'%',14,54,14,w>.7?'#ff8a7a':'#bfe0ff','left');
 
-    // Phase 14 - Live score display
-    T('Score: '+currentScore(),W-14,58,15,'#ffe08a','right');
+    // Phase 14 - Current score
+    T('Score: '+currentScore(),W-14,48,14,'#ffe08a','right');
+
+    // Phase 15 - Best score display
+    T('Best: '+bestScore(),W-14,68,13,'#ffffff','right');
 
     if(nt>0) T(note,W/2,74,15,'#ffd86b');
 
@@ -686,6 +731,7 @@ function draw() {
   if(st=='win') ov('Level 1 clear!',[
     'The calm terraces are unlocked.',
     'Level 1 Score: '+score1,
+    'Level 1 Best: '+bestScore1,
     'Level 2: coupled gears and surges.',
     '',
     'Tap or click for Level 2'
@@ -694,6 +740,7 @@ function draw() {
   if(st=='lose') ov('Flooded!',[
     'The monsoon runoff overflowed.',
     'Current Score: '+currentScore(),
+    'Best Score: '+bestScore(),
     '',
     'Tap or click to restart instantly'
   ]);
@@ -703,7 +750,7 @@ function draw() {
     'Level 1 Score: '+score1,
     'Level 2 Score: '+score2,
     'Total Score: '+(score1+score2),
-    '',
+    'Best Scores: '+bestScore1+' / '+bestScore2,
     'Tap or click to play again'
   ]);
 
