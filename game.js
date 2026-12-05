@@ -3,7 +3,7 @@ const c = document.getElementById('c');
 const x = c.getContext('2d');
 const W = 360, H = 600;
 
-// Phase 27 - Five Levels + Enhanced Waterfall Splash
+// Phase 28 - Five Levels + Enhanced Water Reflection
 const LV = [
   { n:5, G:[[0,1],[2,3,4],[1,2,3]], rate:.022, surge:0 },
   { n:6, G:[[0,1,4,5],[0,1,2,3],[1,2,3,4,5],[2,3,4]], rate:.03, surge:1 },
@@ -294,7 +294,6 @@ function pos(i) {
 
 // Phase 27 - Enhanced Waterfall Splash Animation
 function createSplash(px,py) {
-  // Main water droplets
   for(let k=0;k<18;k++) {
     const a=-Math.PI/2+(Math.random()-.5)*Math.PI;
     const speed=45+Math.random()*110;
@@ -312,7 +311,6 @@ function createSplash(px,py) {
     });
   }
 
-  // Small sparkling droplets
   for(let k=0;k<10;k++) {
     const a=Math.random()*Math.PI*2;
     const speed=20+Math.random()*65;
@@ -334,23 +332,11 @@ function createSplash(px,py) {
 // Phase 25 - Enhanced Double Water Ripple
 function createWaterRipple(px,py) {
   waterRipples.push({
-    x:px,
-    y:py,
-    radius:2,
-    life:1,
-    maxLife:1,
-    delay:0,
-    width:2
+    x:px,y:py,radius:2,life:1,maxLife:1,delay:0,width:2
   });
 
   waterRipples.push({
-    x:px,
-    y:py,
-    radius:2,
-    life:.85,
-    maxLife:.85,
-    delay:.18,
-    width:1.5
+    x:px,y:py,radius:2,life:.85,maxLife:.85,delay:.18,width:1.5
   });
 }
 
@@ -1104,6 +1090,67 @@ function draw() {
       x.stroke();
       x.restore();
     }
+
+    // Phase 28 - Enhanced Water Surface Reflection
+    x.save();
+
+    // Keep reflections inside the water area
+    x.beginPath();
+    x.moveTo(0,waveY(0,0,4));
+
+    for(let k=0;k<=W;k+=6) {
+      x.lineTo(k,waveY(k,0,4));
+    }
+
+    x.lineTo(W,H);
+    x.lineTo(0,H);
+    x.closePath();
+    x.clip();
+
+    // Moving soft reflection bands
+    for(let r=0;r<12;r++) {
+      const shift=(time*(16+r*2.5)+r*43)%(W+110)-55;
+      const yy=top+13+r*13+Math.sin(time*1.3+r)*4;
+      const length=18+(r%4)*9;
+
+      x.globalAlpha=.16+Math.sin(time*2+r)*.08;
+      x.strokeStyle=r%3===0?'#ffffff':'#c8f4ff';
+      x.lineWidth=r%3===0?2.5:1.5;
+      x.shadowColor='#d8f8ff';
+      x.shadowBlur=8;
+
+      x.beginPath();
+      x.moveTo(shift-length,yy);
+
+      x.quadraticCurveTo(
+        shift,
+        yy-3-Math.sin(time+r)*3,
+        shift+length,
+        yy
+      );
+
+      x.stroke();
+    }
+
+    // Small moving reflection sparkles
+    for(let r=0;r<9;r++) {
+      const sx=(time*(11+r*3)+r*47)%(W+30)-15;
+      const sy=top+20+(r*29)%(Math.max(30,H-top-25));
+
+      const glow=.25+.35*(.5+.5*Math.sin(time*3+r));
+
+      x.globalAlpha=glow;
+      x.fillStyle='#ffffff';
+      x.shadowColor='#b9efff';
+      x.shadowBlur=10;
+
+      x.beginPath();
+      x.ellipse(sx,sy,3.5,1.2,Math.sin(time+r),0,Math.PI*2);
+      x.fill();
+    }
+
+    x.restore();
+    x.globalAlpha=1;
 
     // Phase 27 - Glowing Waterfall Splash Drawing
     splashes.forEach(p=>{
