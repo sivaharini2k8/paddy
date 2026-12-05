@@ -3,7 +3,7 @@ const c = document.getElementById('c');
 const x = c.getContext('2d');
 const W = 360, H = 600;
 
-// Phase 29 - Five Levels + Golden Water Glow
+// Phase 30 - Final Game Polish
 const LV = [
   { n:5, G:[[0,1],[2,3,4],[1,2,3]], rate:.022, surge:0 },
   { n:6, G:[[0,1,4,5],[0,1,2,3],[1,2,3,4,5],[2,3,4]], rate:.03, surge:1 },
@@ -369,6 +369,49 @@ function drawCelebration() {
   x.globalAlpha=1;
 }
 
+// Phase 30 - Final Background Polish
+function drawFinalPolish() {
+  x.save();
+
+  // Soft sunlight glow
+  const sunlight=x.createRadialGradient(285,90,5,285,90,190);
+  sunlight.addColorStop(0,'rgba(255,245,180,.24)');
+  sunlight.addColorStop(1,'rgba(255,245,180,0)');
+
+  x.fillStyle=sunlight;
+  x.fillRect(80,0,280,280);
+
+  // Gentle paddy field highlights
+  for(let i=0;i<9;i++) {
+    const px=(i*47+18)%W;
+    const py=125+(i%5)*94;
+    const shimmer=.08+.06*(.5+.5*Math.sin(waterTime*1.5+i));
+
+    x.globalAlpha=shimmer;
+    x.strokeStyle='#fff4bd';
+    x.lineWidth=1.5;
+    x.beginPath();
+    x.moveTo(px-8,py);
+    x.quadraticCurveTo(px,py-7,px+8,py);
+    x.stroke();
+  }
+
+  // Soft edge vignette
+  const shade=x.createRadialGradient(
+    W/2,H/2,150,
+    W/2,H/2,390
+  );
+  shade.addColorStop(0,'rgba(10,35,20,0)');
+  shade.addColorStop(1,'rgba(10,35,20,.17)');
+
+  x.globalAlpha=1;
+  x.fillStyle=shade;
+  x.fillRect(0,0,W,H);
+
+  x.restore();
+  x.globalAlpha=1;
+}
+
 // Start Level
 function begin(i) {
   if(i<0||i>=LV.length||!levelUnlocked[i]) return;
@@ -595,10 +638,10 @@ function ov(a,l) {
   x.lineWidth=3;
   x.strokeRect(20,150,W-40,300);
 
+  T(a,W/2,205,25,'#ffe08a');
   x.fillStyle='#e6c46b';
   x.fillRect(55,225,250,2);
 
-  T(a,W/2,205,25,'#ffe08a');
   l.forEach((s,i)=>T(s,W/2,255+i*28,14,'#ffffff'));
   x.restore();
 }
@@ -891,6 +934,9 @@ function draw() {
     x.fillRect(0,110+k*100,W,4);
   }
 
+  // Phase 30 - Final Background Polish
+  drawFinalPolish();
+
   // Phase 24 - Firefly Visual Effect
   drawAmbientParticles();
 
@@ -1012,7 +1058,6 @@ function draw() {
     x.closePath();
     x.clip();
 
-    // Moving soft reflection bands
     for(let r=0;r<12;r++) {
       const shift=(time*(16+r*2.5)+r*43)%(W+110)-55;
       const yy=top+13+r*13+Math.sin(time*1.3+r)*4;
@@ -1035,7 +1080,6 @@ function draw() {
       x.stroke();
     }
 
-    // Small moving reflection sparkles
     for(let r=0;r<9;r++) {
       const sx=(time*(11+r*3)+r*47)%(W+30)-15;
       const sy=top+20+(r*29)%(Math.max(30,H-top-25));
@@ -1056,8 +1100,6 @@ function draw() {
 
     // Phase 29 - Golden Water Glow Effect
     x.save();
-
-    // Clip golden glow inside the moving water surface
     x.beginPath();
     x.moveTo(0,waveY(0,0,4));
 
@@ -1070,7 +1112,6 @@ function draw() {
     x.closePath();
     x.clip();
 
-    // Soft golden light across the water
     const goldGlow=x.createLinearGradient(0,top,0,H);
     goldGlow.addColorStop(0,'rgba(255,215,90,.22)');
     goldGlow.addColorStop(.35,'rgba(255,195,65,.09)');
@@ -1079,7 +1120,6 @@ function draw() {
     x.fillStyle=goldGlow;
     x.fillRect(0,top,W,H-top);
 
-    // Moving golden shimmer
     for(let r=0;r<6;r++) {
       const sx=(time*(13+r*4)+r*71)%(W+100)-50;
       const sy=top+25+r*32+Math.sin(time*1.4+r)*5;
@@ -1179,14 +1219,12 @@ function draw() {
 
   if(st==='done') {
     ov('Terrace complete!',[
-      'Level 1: '+scores[0],
-      'Level 2: '+scores[1],
-      'Level 3: '+scores[2],
-      'Level 4: '+scores[3],
+      'All 5 levels completed!',
+      'Level 1: '+scores[0]+'  Level 2: '+scores[1],
+      'Level 3: '+scores[2]+'  Level 4: '+scores[3],
       'Level 5: '+scores[4],
       'Total Score: '+scores.reduce((a,b)=>a+b,0),
-      'Best: '+bestScores.join(' / '),
-      'Tap or click to return to title'
+      'Royal Paddy Fields mastered!'
     ]);
   }
 
