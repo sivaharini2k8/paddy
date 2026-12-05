@@ -65,6 +65,29 @@ function resumeGame() {
   paused=false;
 }
 
+// Phase 18 - Game Statistics System
+let totalGamesPlayed=0;
+let totalGatesCompleted=0;
+let totalBellsPlayed=0;
+
+function loadGameStats() {
+  try {
+    totalGamesPlayed=Number(localStorage.getItem('paddyTotalGames')) || 0;
+    totalGatesCompleted=Number(localStorage.getItem('paddyTotalGates')) || 0;
+    totalBellsPlayed=Number(localStorage.getItem('paddyTotalBells')) || 0;
+  } catch(e) {}
+}
+
+function saveGameStats() {
+  try {
+    localStorage.setItem('paddyTotalGames',totalGamesPlayed);
+    localStorage.setItem('paddyTotalGates',totalGatesCompleted);
+    localStorage.setItem('paddyTotalBells',totalBellsPlayed);
+  } catch(e) {}
+}
+
+loadGameStats();
+
 // Load saved best scores
 function loadBestScores() {
   try {
@@ -261,6 +284,12 @@ function begin(i) {
     return;
   }
 
+  // Phase 18 - Count new games
+  if(i===0 && (st==='title' || st==='done')) {
+    totalGamesPlayed++;
+    saveGameStats();
+  }
+
   lv=i;
   b=[];
 
@@ -304,6 +333,10 @@ function ring(i,d) {
 
 function hit(i) {
   if(!b[i] || b[i].d>0) return;
+
+  // Phase 18 - Count successful bell hits
+  totalBellsPlayed++;
+  saveGameStats();
 
   ring(i,1.8);
 
@@ -398,6 +431,10 @@ function tick(dt) {
 
     // Phase 14 - Award points for completed gate
     addScore(t.length*10);
+
+    // Phase 18 - Count completed gates
+    totalGatesCompleted++;
+    saveGameStats();
 
     g++;
     w=Math.max(0,w-.2);
@@ -776,14 +813,16 @@ function draw() {
     }
   }
 
-  // Phase 16 - Updated title screen
+  // Phase 16 + Phase 18 - Title screen with statistics
   if(st=='title') ov('Paddy Carillon',[
     'Strike bells to ring the chord marked ◆.',
     'Gears pass momentum to neighbour bells.',
     'Match the chord exactly to open each gate.',
     'Level 2: '+(level2Unlocked?'UNLOCKED':'LOCKED'),
     'Tap upper area: Level 1',
-    'Tap lower area: Level 2'
+    'Tap lower area: Level 2',
+    'Games: '+totalGamesPlayed+' | Gates: '+totalGatesCompleted,
+    'Bells played: '+totalBellsPlayed
   ]);
 
   if(st=='win') ov('Level 1 clear!',[
