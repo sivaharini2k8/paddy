@@ -13,6 +13,7 @@ const F = [262,294,330,392,440,523];
 let lv=0, st='title', b=[], g=0, w=.2, ok=0;
 let sg=7, note='', nt=0, rot=[], lock=0, aud;
 let waterTime=0;
+let splashes=[];
 
 // Phase 7 - Improved Bell Sound
 function snd(f,d=1.2,v=.12) {
@@ -72,15 +73,36 @@ function pos(i) {
   };
 }
 
+// Phase 9 - Water splash particles when a bell is clicked
+function createSplash(px,py) {
+  for(let k=0;k<12;k++) {
+    const a=(Math.PI*2*k/12)+(Math.random()-.5)*.35;
+    const speed=35+Math.random()*75;
+
+    splashes.push({
+      x:px,
+      y:py,
+      vx:Math.cos(a)*speed,
+      vy:Math.sin(a)*speed-25,
+      life:.45+Math.random()*.25,
+      maxLife:.7,
+      size:2+Math.random()*3
+    });
+  }
+}
+
 function begin(i) {
   lv=i;
   b=[];
+
   for(let k=0;k<LV[i].n;k++) {
     b.push({r:0,p:0,d:0,hit:0});
   }
+
   g=0; w=.2; ok=0; sg=7;
   note=''; nt=0; st='play'; lock=Date.now();
   waterTime=0;
+  splashes=[];
 }
 
 function ring(i,d) {
@@ -113,15 +135,28 @@ function tick(dt) {
 
   waterTime+=dt;
   w+=T.rate*dt;
+
+  // Update splash particles
+  splashes=splashes.filter(p=>p.life>0);
+
+  splashes.forEach(p=>{
+    p.x+=p.vx*dt;
+    p.y+=p.vy*dt;
+    p.vy+=150*dt;
+    p.life-=dt;
+  });
+
   nt-=dt;
 
   if(T.surge && (sg-=dt)<=0) {
     sg=7;
     w+=.05;
+
     const i=Math.floor(Math.random()*b.length);
     b[i].d=2.2;
     b[i].r=0;
     b[i].p=0;
+
     note='Monsoon surge!';
     nt=1.6;
   }
@@ -418,6 +453,17 @@ function draw() {
       x.stroke();
     }
 
+    // Phase 9 - Draw water droplets from clicked bells
+    splashes.forEach(p=>{
+      x.globalAlpha=Math.max(0,p.life/p.maxLife);
+      x.fillStyle='#b9efff';
+      x.beginPath();
+      x.arc(p.x,p.y,p.size,0,Math.PI*2);
+      x.fill();
+    });
+
+    x.globalAlpha=1;
+
     x.fillStyle='rgba(10,20,10,.65)';
     x.fillRect(0,0,W,84);
 
@@ -502,7 +548,11 @@ c.addEventListener('pointerdown',e=>{
     }
   });
 
-  if(best>=0) hit(best);
+  if(best>=0 && b[best] && b[best].d<=0) {
+    hit(best);
+    const p=pos(best);
+    createSplash(p.x,p.y+24);
+  }
 });
 
 addEventListener('keydown',e=>{
