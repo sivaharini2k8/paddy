@@ -3,7 +3,7 @@ const c = document.getElementById('c');
 const x = c.getContext('2d');
 const W = 360, H = 600;
 
-// Phase 24 - Five Levels + Ambient Visual Effects
+// Phase 25 - Five Levels + Ambient Effects + Enhanced Water Ripples
 const LV = [
   { n:5, G:[[0,1],[2,3,4],[1,2,3]], rate:.022, surge:0 },
   { n:6, G:[[0,1,4,5],[0,1,2,3],[1,2,3,4,5],[2,3,4]], rate:.03, surge:1 },
@@ -309,12 +309,26 @@ function createSplash(px,py) {
   }
 }
 
+// Phase 25 - Enhanced Double Water Ripple
 function createWaterRipple(px,py) {
   waterRipples.push({
-    x:px,y:py,
+    x:px,
+    y:py,
     radius:2,
     life:1,
-    maxLife:1
+    maxLife:1,
+    delay:0,
+    width:2
+  });
+
+  waterRipples.push({
+    x:px,
+    y:py,
+    radius:2,
+    life:.85,
+    maxLife:.85,
+    delay:.18,
+    width:1.5
   });
 }
 
@@ -484,10 +498,17 @@ function tick(dt) {
     p.life-=dt;
   });
 
+  // Phase 25 - Ripple Animation Update
   waterRipples=waterRipples.filter(r=>r.life>0);
+
   waterRipples.forEach(r=>{
-    r.radius+=90*dt;
-    r.life-=dt*.8;
+    if(r.delay>0) {
+      r.delay=Math.max(0,r.delay-dt);
+      return;
+    }
+
+    r.radius+=105*dt;
+    r.life-=dt*.85;
   });
 
   nt-=dt;
@@ -1003,13 +1024,29 @@ function draw() {
 
     x.stroke();
 
+    // Phase 25 - Enhanced Double Ripple Drawing
     waterRipples.forEach(r=>{
+      if(r.delay>0) return;
+
+      const fade=Math.max(0,r.life/r.maxLife);
+
       x.save();
-      x.globalAlpha=Math.max(0,r.life/r.maxLife);
+      x.globalAlpha=fade*.85;
       x.strokeStyle='#d8f5ff';
-      x.lineWidth=2;
+      x.lineWidth=r.width;
+      x.shadowColor='#b9efff';
+      x.shadowBlur=8;
+
       x.beginPath();
-      x.arc(r.x,r.y,r.radius,0,Math.PI*2);
+      x.ellipse(
+        r.x,
+        r.y,
+        r.radius*1.5,
+        r.radius*.48,
+        0,
+        0,
+        Math.PI*2
+      );
       x.stroke();
       x.restore();
     });
