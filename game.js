@@ -3,7 +3,7 @@ const c = document.getElementById('c');
 const x = c.getContext('2d');
 const W = 360, H = 600;
 
-// Phase 26 - Five Levels + Smooth Water Flow + Ambient Effects
+// Phase 27 - Five Levels + Enhanced Waterfall Splash
 const LV = [
   { n:5, G:[[0,1],[2,3,4],[1,2,3]], rate:.022, surge:0 },
   { n:6, G:[[0,1,4,5],[0,1,2,3],[1,2,3,4,5],[2,3,4]], rate:.03, surge:1 },
@@ -292,19 +292,41 @@ function pos(i) {
   };
 }
 
-// Water Splash
+// Phase 27 - Enhanced Waterfall Splash Animation
 function createSplash(px,py) {
-  for(let k=0;k<12;k++) {
-    const a=(Math.PI*2*k/12)+(Math.random()-.5)*.35;
-    const speed=35+Math.random()*75;
+  // Main water droplets
+  for(let k=0;k<18;k++) {
+    const a=-Math.PI/2+(Math.random()-.5)*Math.PI;
+    const speed=45+Math.random()*110;
+    const life=.55+Math.random()*.4;
 
     splashes.push({
-      x:px,y:py,
+      x:px,
+      y:py,
       vx:Math.cos(a)*speed,
-      vy:Math.sin(a)*speed-25,
-      life:.45+Math.random()*.25,
-      maxLife:.7,
-      size:2+Math.random()*3
+      vy:Math.sin(a)*speed,
+      life,
+      maxLife:life,
+      size:2+Math.random()*3,
+      type:'drop'
+    });
+  }
+
+  // Small sparkling droplets
+  for(let k=0;k<10;k++) {
+    const a=Math.random()*Math.PI*2;
+    const speed=20+Math.random()*65;
+    const life=.35+Math.random()*.3;
+
+    splashes.push({
+      x:px,
+      y:py,
+      vx:Math.cos(a)*speed,
+      vy:Math.sin(a)*speed-20,
+      life,
+      maxLife:life,
+      size:1+Math.random()*2,
+      type:'spark'
     });
   }
 }
@@ -490,11 +512,14 @@ function tick(dt) {
   waterTime+=dt;
   w+=T.rate*dt;
 
+  // Phase 27 - Smooth Splash Particle Physics
   splashes=splashes.filter(p=>p.life>0);
+
   splashes.forEach(p=>{
     p.x+=p.vx*dt;
     p.y+=p.vy*dt;
-    p.vy+=150*dt;
+    p.vy+=190*dt;
+    p.vx*=.985;
     p.life-=dt;
   });
 
@@ -1080,12 +1105,31 @@ function draw() {
       x.restore();
     }
 
+    // Phase 27 - Glowing Waterfall Splash Drawing
     splashes.forEach(p=>{
-      x.globalAlpha=Math.max(0,p.life/p.maxLife);
-      x.fillStyle='#b9efff';
+      const fade=Math.max(0,p.life/p.maxLife);
+
+      x.save();
+      x.globalAlpha=fade;
+
+      x.fillStyle=p.type==='spark'?'#ffffff':'#b9efff';
+      x.shadowColor='#a8eaff';
+      x.shadowBlur=p.type==='spark'?10:6;
+
       x.beginPath();
-      x.arc(p.x,p.y,p.size,0,Math.PI*2);
+
+      x.ellipse(
+        p.x,
+        p.y,
+        p.size*.7,
+        p.size*1.5,
+        Math.atan2(p.vy,p.vx),
+        0,
+        Math.PI*2
+      );
+
       x.fill();
+      x.restore();
     });
 
     x.globalAlpha=1;
