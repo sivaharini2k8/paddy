@@ -324,13 +324,11 @@ function drawCelebration() {
 }
 
 function begin(i) {
-  // Phase 16 - Prevent locked level access
   if(i===1 && !level2Unlocked) {
     st='title';
     return;
   }
 
-  // Phase 18 - Count new games
   if(i===0 && (st==='title' || st==='done')) {
     totalGamesPlayed++;
     saveGameStats();
@@ -349,7 +347,6 @@ function begin(i) {
   splashes=[];
   waterRipples=[];
 
-  // Phase 14 - Reset selected level score
   if(i===0) {
     score1=0;
     score2=0;
@@ -357,15 +354,12 @@ function begin(i) {
     score2=0;
   }
 
-  // Phase 12 - Reset transition
   transitionTime=0;
   transitionActive=false;
 
-  // Phase 13 - Reset celebration
   celebrationParticles=[];
   celebrationActive=false;
 
-  // Phase 17 - Reset pause state
   paused=false;
 }
 
@@ -380,14 +374,11 @@ function ring(i,d) {
 function hit(i) {
   if(!b[i] || b[i].d>0) return;
 
-  // Phase 18 - Count successful bell hits
   totalBellsPlayed++;
   saveGameStats();
 
-  // Phase 19 - First Bell Achievement
   unlockAchievement('firstBell');
 
-  // Phase 19 - Bell Master Achievement
   if(totalBellsPlayed>=10) {
     unlockAchievement('bellMaster');
   }
@@ -404,12 +395,10 @@ function on() {
 }
 
 function tick(dt) {
-  // Phase 19 - Achievement notification timer
   if(achievementTimer>0) {
     achievementTimer=Math.max(0,achievementTimer-dt);
   }
 
-  // Phase 12 - Run transition animation
   if(st==='transition') {
     transitionTime+=dt;
     updateCelebration(dt);
@@ -421,16 +410,13 @@ function tick(dt) {
     return;
   }
 
-  // Phase 17 - Stop game updates while paused
   if(paused) return;
-
   if(st!='play') return;
 
   const T=LV[lv];
   waterTime+=dt;
   w+=T.rate*dt;
 
-  // Update splash particles
   splashes=splashes.filter(p=>p.life>0);
   splashes.forEach(p=>{
     p.x+=p.vx*dt;
@@ -439,7 +425,6 @@ function tick(dt) {
     p.life-=dt;
   });
 
-  // Phase 10 - Update water ripples
   waterRipples=waterRipples.filter(r=>r.life>0);
   waterRipples.forEach(r=>{
     r.radius+=90*dt;
@@ -488,14 +473,11 @@ function tick(dt) {
   if(ok>.15) {
     ok=0;
 
-    // Phase 14 - Award points for completed gate
     addScore(t.length*10);
 
-    // Phase 18 - Count completed gates
     totalGatesCompleted++;
     saveGameStats();
 
-    // Phase 19 - Gate Opener Achievement
     unlockAchievement('gateOpener');
 
     g++;
@@ -507,27 +489,20 @@ function tick(dt) {
     nt=1.2;
 
     if(g>=T.G.length) {
-      // Phase 16 - Unlock Level 2 after Level 1 completion
       if(lv===0) {
         unlockLevel2();
-
-        // Phase 19 - Level 1 Champion Achievement
         unlockAchievement('levelChampion');
       }
 
-      // Phase 19 - Paddy Legend Achievement
       if(lv===1) {
         unlockAchievement('paddyLegend');
       }
 
-      // Phase 12 - Start transition
       transitionActive=true;
       transitionTime=0;
       transitionNext=lv<1?'win':'done';
 
-      // Phase 13 - Celebration starts
       createCelebration();
-
       st='transition';
     }
   } else if(w>=1) {
@@ -658,14 +633,12 @@ function drawGear(mx,my,angle,active) {
   x.restore();
 }
 
-// Phase 6 + Phase 11 - Bell Hit and Glow Animation
 function drawBell(q,i,p,R,tg) {
   const progress=q.hit>0 ? (0.28-q.hit)/0.28 : 1;
   const bounce=q.hit>0 ? Math.sin(progress*Math.PI) : 0;
 
   const scale=1+bounce*.18;
   const tilt=q.hit>0 ? Math.sin(progress*Math.PI*2)*.10 : 0;
-
   const glowStrength=q.hit>0 ? Math.sin(progress*Math.PI) : 0;
 
   x.save();
@@ -750,29 +723,71 @@ function drawAchievementNotification() {
   x.restore();
 }
 
-// Phase 19 - Achievement List
+// Phase 19 + 20 - Achievement List Screen
 function drawAchievementList() {
   x.save();
 
   x.fillStyle='rgba(5,20,18,.94)';
-  x.fillRect(25,155,310,290);
+  x.fillRect(0,0,W,H);
+
+  x.fillStyle='#174b3d';
+  x.fillRect(20,105,320,370);
 
   x.strokeStyle='#e6c46b';
-  x.lineWidth=2;
-  x.strokeRect(25,155,310,290);
+  x.lineWidth=3;
+  x.strokeRect(20,105,320,370);
 
-  T('ACHIEVEMENTS',W/2,183,19,'#ffe08a');
+  T('🏆 ACHIEVEMENTS',W/2,145,21,'#ffe08a');
+
+  T(
+    'Unlocked: '+unlockedAchievements.length+'/'+achievementList.length,
+    W/2,178,14,'#ffffff'
+  );
 
   achievementList.forEach((a,i)=>{
     const unlocked=unlockedAchievements.includes(a.id);
-    const yy=220+i*40;
+    const yy=225+i*45;
 
-    T(unlocked?'🏆':'🔒',48,yy,16,unlocked?'#ffe08a':'#aaaaaa');
-    T(a.name,70,yy,13,unlocked?'#ffffff':'#aaaaaa','left');
-    T(unlocked?'UNLOCKED':'LOCKED',315,yy,10,unlocked?'#a8f0c6':'#aaaaaa','right');
+    x.fillStyle=unlocked?'rgba(168,240,198,.12)':'rgba(180,180,180,.08)';
+    x.fillRect(35,yy-23,290,38);
+
+    T(unlocked?'🏆':'🔒',52,yy,17,unlocked?'#ffe08a':'#aaaaaa');
+
+    T(
+      a.name,
+      78,yy-4,13,
+      unlocked?'#ffffff':'#aaaaaa',
+      'left'
+    );
+
+    T(
+      unlocked?'UNLOCKED':'LOCKED',
+      78,yy+13,10,
+      unlocked?'#a8f0c6':'#aaaaaa',
+      'left'
+    );
   });
 
-  T('Unlocked: '+unlockedAchievements.length+'/'+achievementList.length,W/2,425,13,'#ffe08a');
+  x.fillStyle='#e6c46b';
+  x.fillRect(90,510,180,48);
+
+  T('BACK TO TITLE',W/2,540,15,'#173c32');
+
+  x.restore();
+}
+
+// Phase 20 - Achievement Button on Title Screen
+function drawAchievementButton() {
+  x.save();
+
+  x.fillStyle='#e6c46b';
+  x.fillRect(75,510,210,52);
+
+  x.strokeStyle='#80501f';
+  x.lineWidth=2;
+  x.strokeRect(75,510,210,52);
+
+  T('🏆 VIEW ACHIEVEMENTS',W/2,542,15,'#173c32');
 
   x.restore();
 }
@@ -815,7 +830,6 @@ function draw() {
       drawBell(q,i,p,R,tg);
     });
 
-    // Phase 8 - Layered smooth water animation
     const top=H-w*(H-110);
     const time=waterTime;
 
@@ -857,7 +871,6 @@ function draw() {
 
     x.stroke();
 
-    // Phase 10 - Expanding circular water ripples
     waterRipples.forEach(r=>{
       x.save();
       x.globalAlpha=Math.max(0,r.life/r.maxLife);
@@ -885,7 +898,6 @@ function draw() {
       x.stroke();
     }
 
-    // Phase 9 - Draw water droplets
     splashes.forEach(p=>{
       x.globalAlpha=Math.max(0,p.life/p.maxLife);
       x.fillStyle='#b9efff';
@@ -902,7 +914,6 @@ function draw() {
     T('Level '+(lv+1)+'  ·  Gate '+Math.min(g+1,Tt.G.length)+'/'+Tt.G.length,14,28,16,'#fff','left');
     T('↻',W-26,30,24,'#ffd86b');
 
-    // Phase 17 - Pause button
     x.fillStyle='rgba(255,216,107,.18)';
     x.beginPath();
     x.arc(W-65,25,17,0,Math.PI*2);
@@ -910,11 +921,7 @@ function draw() {
     T(paused?'▶':'Ⅱ',W-65,32,19,'#ffe08a');
 
     T('Flood '+Math.round(w*100)+'%',14,54,14,w>.7?'#ff8a7a':'#bfe0ff','left');
-
-    // Phase 14 - Current score
     T('Score: '+currentScore(),W-14,48,14,'#ffe08a','right');
-
-    // Phase 15 - Best score display
     T('Best: '+bestScore(),W-14,68,13,'#ffffff','right');
 
     if(nt>0) T(note,W/2,74,15,'#ffd86b');
@@ -931,18 +938,25 @@ function draw() {
     }
   }
 
-  // Phase 16 + Phase 18 - Title screen with statistics
-  if(st=='title') ov('Paddy Carillon',[
-    'Strike bells to ring the chord marked ◆.',
-    'Gears pass momentum to neighbour bells.',
-    'Match the chord exactly to open each gate.',
-    'Level 2: '+(level2Unlocked?'UNLOCKED':'LOCKED'),
-    'Tap upper area: Level 1',
-    'Tap lower area: Level 2',
-    'Games: '+totalGamesPlayed+' | Gates: '+totalGatesCompleted,
-    'Bells played: '+totalBellsPlayed,
-    'Achievements: '+unlockedAchievements.length+'/'+achievementList.length
-  ]);
+  if(st=='title') {
+    ov('Paddy Carillon',[
+      'Strike bells to ring the chord marked ◆.',
+      'Gears pass momentum to neighbour bells.',
+      'Match the chord exactly to open each gate.',
+      'Level 2: '+(level2Unlocked?'UNLOCKED':'LOCKED'),
+      'Tap upper area: Level 1',
+      'Tap lower area: Level 2',
+      'Games: '+totalGamesPlayed+' | Gates: '+totalGatesCompleted,
+      'Bells played: '+totalBellsPlayed,
+      'Achievements: '+unlockedAchievements.length+'/'+achievementList.length
+    ]);
+
+    drawAchievementButton();
+  }
+
+  if(st=='achievements') {
+    drawAchievementList();
+  }
 
   if(st=='win') ov('Level 1 clear!',[
     'The calm terraces are unlocked.',
@@ -971,17 +985,14 @@ function draw() {
     'Tap or click to play again'
   ]);
 
-  // Phase 12 - Draw transition animation
   if(st=='transition') {
     drawTransition();
   }
 
-  // Phase 13 - Draw celebration particles
   if(celebrationActive || celebrationParticles.length>0) {
     drawCelebration();
   }
 
-  // Phase 17 - Pause overlay
   if(paused && st==='play') {
     ov('Game Paused',[
       'Your game is safely paused.',
@@ -992,7 +1003,6 @@ function draw() {
     ]);
   }
 
-  // Phase 19 - Achievement notification
   drawAchievementNotification();
 }
 
@@ -1014,8 +1024,18 @@ c.addEventListener('pointerdown',e=>{
 
   if(st=='transition') return;
 
-  // Phase 16 - Choose level from title screen
+  // Phase 20 - Open and close achievement screen
+  if(st==='achievements') {
+    st='title';
+    return;
+  }
+
   if(st=='title') {
+    if(py>=500 && py<=570 && px>=60 && px<=300) {
+      st='achievements';
+      return;
+    }
+
     if(py>=300 && level2Unlocked) return begin(1);
     return begin(0);
   }
@@ -1024,13 +1044,11 @@ c.addEventListener('pointerdown',e=>{
   if(st=='lose') return begin(lv);
   if(st=='done') return begin(0);
 
-  // Phase 17 - Resume when paused
   if(paused) {
     resumeGame();
     return;
   }
 
-  // Phase 17 - Pause button click area
   if(st==='play' && px>=W-90 && px<=W-40 && py>=0 && py<=55) {
     togglePause();
     return;
@@ -1066,17 +1084,25 @@ addEventListener('keydown',e=>{
 
   if(st=='transition') return;
 
-  // Phase 17 - P key toggles pause and resume
+  // Phase 20 - Return from achievement screen
+  if(st==='achievements') {
+    if(e.key==='Escape'||e.key==='Enter') st='title';
+    return;
+  }
+
   if((e.key=='p'||e.key=='P') && st==='play') {
     togglePause();
     return;
   }
 
-  // Phase 17 - Ignore other keys while paused
   if(paused) return;
 
   if(st!='play') {
-    // Phase 16 - Press 2 to select unlocked Level 2
+    if(st==='title' && e.key.toLowerCase()==='a') {
+      st='achievements';
+      return;
+    }
+
     if(st==='title' && e.key==='2' && level2Unlocked) {
       begin(1);
     } else if(e.key==' '||e.key=='Enter') {
