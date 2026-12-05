@@ -53,6 +53,18 @@ function unlockLevel2() {
 
 loadLevelUnlock();
 
+// Phase 17 - Pause / Resume System
+let paused=false;
+
+function togglePause() {
+  if(st!=='play') return;
+  paused=!paused;
+}
+
+function resumeGame() {
+  paused=false;
+}
+
 // Load saved best scores
 function loadBestScores() {
   try {
@@ -277,6 +289,9 @@ function begin(i) {
   // Phase 13 - Reset celebration
   celebrationParticles=[];
   celebrationActive=false;
+
+  // Phase 17 - Reset pause state
+  paused=false;
 }
 
 function ring(i,d) {
@@ -313,6 +328,9 @@ function tick(dt) {
     }
     return;
   }
+
+  // Phase 17 - Stop game updates while paused
+  if(paused) return;
 
   if(st!='play') return;
 
@@ -728,6 +746,14 @@ function draw() {
 
     T('Level '+(lv+1)+'  ·  Gate '+Math.min(g+1,Tt.G.length)+'/'+Tt.G.length,14,28,16,'#fff','left');
     T('↻',W-26,30,24,'#ffd86b');
+
+    // Phase 17 - Pause button
+    x.fillStyle='rgba(255,216,107,.18)';
+    x.beginPath();
+    x.arc(W-65,25,17,0,Math.PI*2);
+    x.fill();
+    T(paused?'▶':'Ⅱ',W-65,32,19,'#ffe08a');
+
     T('Flood '+Math.round(w*100)+'%',14,54,14,w>.7?'#ff8a7a':'#bfe0ff','left');
 
     // Phase 14 - Current score
@@ -795,6 +821,17 @@ function draw() {
   if(celebrationActive || celebrationParticles.length>0) {
     drawCelebration();
   }
+
+  // Phase 17 - Pause overlay
+  if(paused && st==='play') {
+    ov('Game Paused',[
+      'Your game is safely paused.',
+      'Tap anywhere to resume.',
+      'Press P to resume.',
+      '',
+      'Water and timer are stopped.'
+    ]);
+  }
 }
 
 let last=performance.now();
@@ -824,6 +861,19 @@ c.addEventListener('pointerdown',e=>{
   if(st=='win') return begin(1);
   if(st=='lose') return begin(lv);
   if(st=='done') return begin(0);
+
+  // Phase 17 - Resume when paused
+  if(paused) {
+    resumeGame();
+    return;
+  }
+
+  // Phase 17 - Pause button click area
+  if(st==='play' && px>=W-90 && px<=W-40 && py>=0 && py<=55) {
+    togglePause();
+    return;
+  }
+
   if(Date.now()-lock<250) return;
   if(px>W-50&&py<50) return begin(lv);
 
@@ -853,6 +903,15 @@ addEventListener('keydown',e=>{
   if(e.key=='r'||e.key=='R') return begin(lv);
 
   if(st=='transition') return;
+
+  // Phase 17 - P key toggles pause and resume
+  if((e.key=='p'||e.key=='P') && st==='play') {
+    togglePause();
+    return;
+  }
+
+  // Phase 17 - Ignore other keys while paused
+  if(paused) return;
 
   if(st!='play') {
     // Phase 16 - Press 2 to select unlocked Level 2
