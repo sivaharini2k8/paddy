@@ -89,7 +89,8 @@ function tick(dt) {
   });
 
   for(let i=0;i<b.length-1;i++) {
-    rot[i]=(rot[i]||0)+((b[i].r>0||b[i+1].r>0)?5*dt:0);
+    const active = b[i].r>0 || b[i+1].r>0;
+    rot[i]=(rot[i]||0)+(active?5*dt:1.2*dt);
   }
 
   const s=on(), t=T.G[g];
@@ -152,6 +153,67 @@ function ov(a,l) {
   x.restore();
 }
 
+function drawGear(mx,my,angle,active) {
+  x.save();
+  x.translate(mx,my);
+  x.rotate(angle);
+
+  // Gear glow
+  const glow=x.createRadialGradient(0,0,4,0,0,26);
+  glow.addColorStop(0,active?'rgba(255,225,130,.6)':'rgba(255,220,120,.12)');
+  glow.addColorStop(1,'rgba(255,220,120,0)');
+
+  x.fillStyle=glow;
+  x.beginPath();
+  x.arc(0,0,26,0,Math.PI*2);
+  x.fill();
+
+  // Gear teeth
+  x.beginPath();
+
+  for(let k=0;k<32;k++) {
+    const a=k*Math.PI/16;
+    const r=[12,12,16,16][k%4];
+    const px=Math.cos(a)*r;
+    const py=Math.sin(a)*r;
+
+    if(k===0) x.moveTo(px,py);
+    else x.lineTo(px,py);
+  }
+
+  x.closePath();
+
+  const metal=x.createLinearGradient(-16,-16,16,16);
+  metal.addColorStop(0,'#ffe39a');
+  metal.addColorStop(.5,'#b98b4a');
+  metal.addColorStop(1,'#68431f');
+
+  x.fillStyle=metal;
+  x.fill();
+
+  x.strokeStyle='#68431f';
+  x.lineWidth=2;
+  x.stroke();
+
+  // Inner ring
+  x.beginPath();
+  x.arc(0,0,8,0,Math.PI*2);
+  x.fillStyle='#563719';
+  x.fill();
+
+  x.strokeStyle='#e6c46b';
+  x.lineWidth=2;
+  x.stroke();
+
+  // Golden centre
+  x.beginPath();
+  x.arc(0,0,4,0,Math.PI*2);
+  x.fillStyle=active?'#fff0a0':'#d9b46a';
+  x.fill();
+
+  x.restore();
+}
+
 function draw() {
   let gd=x.createLinearGradient(0,0,0,H);
   gd.addColorStop(0,'#cfe6d0');
@@ -181,24 +243,8 @@ function draw() {
       x.lineTo(d.x,d.y);
       x.stroke();
 
-      x.save();
-      x.translate(mx,my);
-      x.rotate(rot[i]||0);
-      x.fillStyle='#b98b4a';
-      x.beginPath();
-      x.arc(0,0,9,0,7);
-      x.fill();
-
-      x.strokeStyle='#8a6330';
-      x.lineWidth=3;
-      for(let k=0;k<4;k++) {
-        x.rotate(Math.PI/4);
-        x.beginPath();
-        x.moveTo(-13,0);
-        x.lineTo(13,0);
-        x.stroke();
-      }
-      x.restore();
+      const active=b[i].r>0 || b[i+1].r>0;
+      drawGear(mx,my,rot[i]||0,active);
     }
 
     b.forEach((q,i)=>{
