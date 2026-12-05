@@ -12,6 +12,7 @@ const F = [262,294,330,392,440,523];
 
 let lv=0, st='title', b=[], g=0, w=.2, ok=0;
 let sg=7, note='', nt=0, rot=[], lock=0, aud;
+let waterTime=0;
 
 // Phase 7 - Improved Bell Sound
 function snd(f,d=1.2,v=.12) {
@@ -79,6 +80,7 @@ function begin(i) {
   }
   g=0; w=.2; ok=0; sg=7;
   note=''; nt=0; st='play'; lock=Date.now();
+  waterTime=0;
 }
 
 function ring(i,d) {
@@ -87,7 +89,6 @@ function ring(i,d) {
   b[i].r=Math.max(b[i].r,d);
   b[i].hit=.28;
 
-  // Different bell frequencies
   snd(F[i],1.5,.11);
 }
 
@@ -109,6 +110,8 @@ function tick(dt) {
   if(st!='play') return;
 
   const T=LV[lv];
+
+  waterTime+=dt;
   w+=T.rate*dt;
   nt-=dt;
 
@@ -152,7 +155,6 @@ function tick(dt) {
     g++;
     w=Math.max(0,w-.2);
 
-    // Special gate melody
     gateMelody(t.map(v=>F[v]));
 
     b.forEach(q=>{q.r=0;q.p=0});
@@ -351,32 +353,70 @@ function draw() {
       drawBell(q,i,p,R,tg);
     });
 
+    // Phase 8 - Layered smooth water animation
     const top=H-w*(H-110);
-    const time=performance.now()/500;
+    const time=waterTime;
 
-    x.fillStyle='rgba(40,120,200,.55)';
+    const waveY=(k,offset,amp)=>top+offset+
+      Math.sin(k/27+time*1.8)*amp+
+      Math.sin(k/15-time*1.25)*amp*.45;
+
+    // Main water body
+    x.fillStyle='rgba(35,125,205,.62)';
     x.beginPath();
     x.moveTo(0,H);
-    x.lineTo(0,top);
+    x.lineTo(0,waveY(0,0,4));
 
-    for(let k=0;k<=W;k+=8) {
-      x.lineTo(k,top+Math.sin(k/24+time)*4+Math.sin(k/13-time*.7)*2);
+    for(let k=0;k<=W;k+=6) {
+      x.lineTo(k,waveY(k,0,4));
     }
 
     x.lineTo(W,H);
     x.closePath();
     x.fill();
 
-    x.strokeStyle='rgba(220,245,255,.65)';
+    // Deeper blue moving layer
+    x.fillStyle='rgba(15,85,165,.20)';
+    x.beginPath();
+    x.moveTo(0,H);
+    x.lineTo(0,waveY(0,10,3));
+
+    for(let k=0;k<=W;k+=6) {
+      x.lineTo(k,waveY(k,10,3));
+    }
+
+    x.lineTo(W,H);
+    x.closePath();
+    x.fill();
+
+    // Bright moving surface highlight
+    x.strokeStyle='rgba(225,248,255,.82)';
     x.lineWidth=2;
     x.beginPath();
 
-    for(let k=0;k<=W;k+=8) {
-      const y=top+Math.sin(k/24+time)*4+Math.sin(k/13-time*.7)*2;
+    for(let k=0;k<=W;k+=6) {
+      const y=waveY(k,0,4);
+
       if(k===0) x.moveTo(k,y);
       else x.lineTo(k,y);
     }
+
     x.stroke();
+
+    // Small flowing ripple lines
+    x.strokeStyle='rgba(210,240,255,.30)';
+    x.lineWidth=1;
+
+    for(let r=0;r<3;r++) {
+      const yy=top+24+r*22+Math.sin(time*1.5+r)*3;
+      const shift=(time*34+r*58)%(W+70);
+
+      x.beginPath();
+      x.moveTo(shift-35,yy);
+      x.lineTo(shift,yy+Math.sin(time+r)*2);
+      x.lineTo(shift+35,yy);
+      x.stroke();
+    }
 
     x.fillStyle='rgba(10,20,10,.65)';
     x.fillRect(0,0,W,84);
@@ -392,6 +432,7 @@ function draw() {
         const s=[i-1,i,i+1].filter(j=>j>=0&&j<b.length);
         return s.length==tg.length&&s.every((v,k)=>v==tg[k]);
       });
+
       if(h>=0) T('Hint: strike bell '+(h+1),W/2,H-24,15,'#fff');
     } else if(st=='play') {
       T('Match the exact ◆ chord. Links pass momentum.',W/2,H-24,13,'#fff');
@@ -450,10 +491,15 @@ c.addEventListener('pointerdown',e=>{
   if(px>W-50&&py<50) return begin(lv);
 
   let best=-1,bd=40;
+
   b.forEach((_,i)=>{
     const p=pos(i);
     const d=Math.hypot(p.x-px,p.y-py);
-    if(d<bd) {bd=d;best=i;}
+
+    if(d<bd) {
+      bd=d;
+      best=i;
+    }
   });
 
   if(best>=0) hit(best);
@@ -470,5 +516,6 @@ addEventListener('keydown',e=>{
   }
 
   const i=parseInt(e.key)-1;
+
   if(i>=0&&i<b.length) hit(i);
 });
