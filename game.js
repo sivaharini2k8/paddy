@@ -88,6 +88,52 @@ function saveGameStats() {
 
 loadGameStats();
 
+// Phase 19 - Game Achievement System
+const achievementList = [
+  { id:'firstBell', name:'First Bell', desc:'Strike your first bell' },
+  { id:'gateOpener', name:'Gate Opener', desc:'Complete your first gate' },
+  { id:'bellMaster', name:'Bell Master', desc:'Play 10 bells' },
+  { id:'levelChampion', name:'Level 1 Champion', desc:'Complete Level 1' },
+  { id:'paddyLegend', name:'Paddy Legend', desc:'Complete both levels' }
+];
+
+let unlockedAchievements=[];
+let achievementMessage='';
+let achievementTimer=0;
+
+function loadAchievements() {
+  try {
+    unlockedAchievements=
+      JSON.parse(localStorage.getItem('paddyAchievements')) || [];
+  } catch(e) {
+    unlockedAchievements=[];
+  }
+}
+
+function saveAchievements() {
+  try {
+    localStorage.setItem(
+      'paddyAchievements',
+      JSON.stringify(unlockedAchievements)
+    );
+  } catch(e) {}
+}
+
+function unlockAchievement(id) {
+  if(unlockedAchievements.includes(id)) return;
+
+  const achievement=achievementList.find(a=>a.id===id);
+  if(!achievement) return;
+
+  unlockedAchievements.push(id);
+  saveAchievements();
+
+  achievementMessage='Achievement: '+achievement.name;
+  achievementTimer=3;
+}
+
+loadAchievements();
+
 // Load saved best scores
 function loadBestScores() {
   try {
@@ -338,6 +384,14 @@ function hit(i) {
   totalBellsPlayed++;
   saveGameStats();
 
+  // Phase 19 - First Bell Achievement
+  unlockAchievement('firstBell');
+
+  // Phase 19 - Bell Master Achievement
+  if(totalBellsPlayed>=10) {
+    unlockAchievement('bellMaster');
+  }
+
   ring(i,1.8);
 
   for(const j of [i-1,i+1]) {
@@ -350,6 +404,11 @@ function on() {
 }
 
 function tick(dt) {
+  // Phase 19 - Achievement notification timer
+  if(achievementTimer>0) {
+    achievementTimer=Math.max(0,achievementTimer-dt);
+  }
+
   // Phase 12 - Run transition animation
   if(st==='transition') {
     transitionTime+=dt;
@@ -436,6 +495,9 @@ function tick(dt) {
     totalGatesCompleted++;
     saveGameStats();
 
+    // Phase 19 - Gate Opener Achievement
+    unlockAchievement('gateOpener');
+
     g++;
     w=Math.max(0,w-.2);
     gateMelody(t.map(v=>F[v]));
@@ -448,6 +510,14 @@ function tick(dt) {
       // Phase 16 - Unlock Level 2 after Level 1 completion
       if(lv===0) {
         unlockLevel2();
+
+        // Phase 19 - Level 1 Champion Achievement
+        unlockAchievement('levelChampion');
+      }
+
+      // Phase 19 - Paddy Legend Achievement
+      if(lv===1) {
+        unlockAchievement('paddyLegend');
       }
 
       // Phase 12 - Start transition
@@ -659,6 +729,54 @@ function drawBell(q,i,p,R,tg) {
   x.restore();
 }
 
+// Phase 19 - Achievement Notification
+function drawAchievementNotification() {
+  if(achievementTimer<=0 || !achievementMessage) return;
+
+  x.save();
+
+  const alpha=Math.min(1,achievementTimer);
+  x.globalAlpha=alpha;
+
+  x.fillStyle='#174b3d';
+  x.fillRect(25,95,310,48);
+
+  x.strokeStyle='#ffe08a';
+  x.lineWidth=2;
+  x.strokeRect(25,95,310,48);
+
+  T('🏆 '+achievementMessage,W/2,125,15,'#ffe08a');
+
+  x.restore();
+}
+
+// Phase 19 - Achievement List
+function drawAchievementList() {
+  x.save();
+
+  x.fillStyle='rgba(5,20,18,.94)';
+  x.fillRect(25,155,310,290);
+
+  x.strokeStyle='#e6c46b';
+  x.lineWidth=2;
+  x.strokeRect(25,155,310,290);
+
+  T('ACHIEVEMENTS',W/2,183,19,'#ffe08a');
+
+  achievementList.forEach((a,i)=>{
+    const unlocked=unlockedAchievements.includes(a.id);
+    const yy=220+i*40;
+
+    T(unlocked?'🏆':'🔒',48,yy,16,unlocked?'#ffe08a':'#aaaaaa');
+    T(a.name,70,yy,13,unlocked?'#ffffff':'#aaaaaa','left');
+    T(unlocked?'UNLOCKED':'LOCKED',315,yy,10,unlocked?'#a8f0c6':'#aaaaaa','right');
+  });
+
+  T('Unlocked: '+unlockedAchievements.length+'/'+achievementList.length,W/2,425,13,'#ffe08a');
+
+  x.restore();
+}
+
 function draw() {
   let gd=x.createLinearGradient(0,0,0,H);
   gd.addColorStop(0,'#cfe6d0');
@@ -822,7 +940,8 @@ function draw() {
     'Tap upper area: Level 1',
     'Tap lower area: Level 2',
     'Games: '+totalGamesPlayed+' | Gates: '+totalGatesCompleted,
-    'Bells played: '+totalBellsPlayed
+    'Bells played: '+totalBellsPlayed,
+    'Achievements: '+unlockedAchievements.length+'/'+achievementList.length
   ]);
 
   if(st=='win') ov('Level 1 clear!',[
@@ -848,6 +967,7 @@ function draw() {
     'Level 2 Score: '+score2,
     'Total Score: '+(score1+score2),
     'Best Scores: '+bestScore1+' / '+bestScore2,
+    'Achievements: '+unlockedAchievements.length+'/'+achievementList.length,
     'Tap or click to play again'
   ]);
 
@@ -871,6 +991,9 @@ function draw() {
       'Water and timer are stopped.'
     ]);
   }
+
+  // Phase 19 - Achievement notification
+  drawAchievementNotification();
 }
 
 let last=performance.now();
