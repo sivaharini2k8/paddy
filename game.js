@@ -38,7 +38,9 @@ function pos(i) {
 function begin(i) {
   lv=i;
   b=[];
-  for(let k=0;k<LV[i].n;k++) b.push({r:0,p:0,d:0});
+  for(let k=0;k<LV[i].n;k++) {
+    b.push({r:0,p:0,d:0,hit:0});
+  }
   g=0; w=.2; ok=0; sg=7;
   note=''; nt=0; st='play'; lock=Date.now();
 }
@@ -46,6 +48,7 @@ function begin(i) {
 function ring(i,d) {
   if(!b[i] || b[i].d>0) return;
   b[i].r=Math.max(b[i].r,d);
+  b[i].hit=.28;
   snd(F[i]);
 }
 
@@ -82,6 +85,8 @@ function tick(dt) {
   b.forEach((q,i)=>{
     q.r-=dt;
     q.d-=dt;
+    q.hit=Math.max(0,q.hit-dt);
+
     if(q.p>0) {
       q.p-=dt;
       if(q.p<=0) ring(i,1.4);
@@ -89,7 +94,7 @@ function tick(dt) {
   });
 
   for(let i=0;i<b.length-1;i++) {
-    const active = b[i].r>0 || b[i+1].r>0;
+    const active=b[i].r>0 || b[i+1].r>0;
     rot[i]=(rot[i]||0)+(active?5*dt:1.2*dt);
   }
 
@@ -158,7 +163,6 @@ function drawGear(mx,my,angle,active) {
   x.translate(mx,my);
   x.rotate(angle);
 
-  // Gear glow
   const glow=x.createRadialGradient(0,0,4,0,0,26);
   glow.addColorStop(0,active?'rgba(255,225,130,.6)':'rgba(255,220,120,.12)');
   glow.addColorStop(1,'rgba(255,220,120,0)');
@@ -168,7 +172,6 @@ function drawGear(mx,my,angle,active) {
   x.arc(0,0,26,0,Math.PI*2);
   x.fill();
 
-  // Gear teeth
   x.beginPath();
 
   for(let k=0;k<32;k++) {
@@ -195,7 +198,6 @@ function drawGear(mx,my,angle,active) {
   x.lineWidth=2;
   x.stroke();
 
-  // Inner ring
   x.beginPath();
   x.arc(0,0,8,0,Math.PI*2);
   x.fillStyle='#563719';
@@ -205,11 +207,70 @@ function drawGear(mx,my,angle,active) {
   x.lineWidth=2;
   x.stroke();
 
-  // Golden centre
   x.beginPath();
   x.arc(0,0,4,0,Math.PI*2);
   x.fillStyle=active?'#fff0a0':'#d9b46a';
   x.fill();
+
+  x.restore();
+}
+
+// Phase 6 - Bell Hit Animation
+function drawBell(q,i,p,R,tg) {
+  const progress=q.hit>0 ? (0.28-q.hit)/0.28 : 1;
+  const bounce=q.hit>0 ? Math.sin(progress*Math.PI) : 0;
+
+  const scale=1+bounce*.18;
+  const tilt=q.hit>0 ? Math.sin(progress*Math.PI*2)*.10 : 0;
+
+  x.save();
+  x.translate(p.x,p.y);
+  x.rotate(tilt);
+  x.scale(scale,scale);
+
+  // Bell glow
+  if(q.r>0) {
+    const glow=x.createRadialGradient(0,0,5,0,0,R+18);
+    glow.addColorStop(0,'rgba(255,245,160,.85)');
+    glow.addColorStop(.6,'rgba(255,216,107,.35)');
+    glow.addColorStop(1,'rgba(255,216,107,0)');
+
+    x.fillStyle=glow;
+    x.beginPath();
+    x.arc(0,0,R+18,0,Math.PI*2);
+    x.fill();
+  }
+
+  // Bell body
+  const bell=x.createLinearGradient(-R,-R,R,R);
+  bell.addColorStop(0,'#ffe58a');
+  bell.addColorStop(.5,q.r>0?'#ffcf45':'#c98a3a');
+  bell.addColorStop(1,'#80501f');
+
+  x.fillStyle=bell;
+  x.beginPath();
+  x.arc(0,0,R,0,Math.PI*2);
+  x.fill();
+
+  x.strokeStyle=q.hit>0?'#fff0a0':'#5a3a18';
+  x.lineWidth=q.hit>0?4:3;
+  x.stroke();
+
+  // Bell number
+  T(i+1,0,6,18,'#3a2410');
+
+  // Active chord marker
+  if(tg.includes(i)&&st=='play') {
+    T('◆',0,-R-10,18,ok>0?'#fff':'#e0a800');
+  }
+
+  // Disabled bell overlay
+  if(q.d>0) {
+    x.fillStyle='rgba(30,100,200,.7)';
+    x.beginPath();
+    x.arc(0,0,R,0,Math.PI*2);
+    x.fill();
+  }
 
   x.restore();
 }
@@ -249,44 +310,7 @@ function draw() {
 
     b.forEach((q,i)=>{
       const p=pos(i), R=b.length>5?23:26;
-
-      if(q.r>0) {
-        const glow=x.createRadialGradient(p.x,p.y,5,p.x,p.y,R+15);
-        glow.addColorStop(0,'rgba(255,245,160,0.8)');
-        glow.addColorStop(1,'rgba(255,216,107,0)');
-
-        x.fillStyle=glow;
-        x.beginPath();
-        x.arc(p.x,p.y,R+15,0,Math.PI*2);
-        x.fill();
-      }
-
-      const bell=x.createLinearGradient(p.x-R,p.y-R,p.x+R,p.y+R);
-      bell.addColorStop(0,'#ffe58a');
-      bell.addColorStop(0.5,q.r>0?'#ffcf45':'#c98a3a');
-      bell.addColorStop(1,'#80501f');
-
-      x.fillStyle=bell;
-      x.beginPath();
-      x.arc(p.x,p.y,R,0,Math.PI*2);
-      x.fill();
-
-      x.strokeStyle='#5a3a18';
-      x.lineWidth=3;
-      x.stroke();
-
-      T(i+1,p.x,p.y+6,18,'#3a2410');
-
-      if(tg.includes(i)&&st=='play') {
-        T('◆',p.x,p.y-R-10,18,ok>0?'#fff':'#e0a800');
-      }
-
-      if(q.d>0) {
-        x.fillStyle='rgba(30,100,200,.7)';
-        x.beginPath();
-        x.arc(p.x,p.y,R,0,Math.PI*2);
-        x.fill();
-      }
+      drawBell(q,i,p,R,tg);
     });
 
     // Animated water
