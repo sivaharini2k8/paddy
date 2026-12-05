@@ -21,6 +21,10 @@ let transitionTime=0;
 let transitionActive=false;
 let transitionNext='win';
 
+// Phase 13 - Celebration Particles
+let celebrationParticles=[];
+let celebrationActive=false;
+
 // Phase 7 - Improved Bell Sound
 function snd(f,d=1.2,v=.12) {
   try {
@@ -102,6 +106,67 @@ function createWaterRipple(px,py) {
   });
 }
 
+// Phase 13 - Create celebration particles
+function createCelebration() {
+  celebrationParticles=[];
+
+  for(let i=0;i<65;i++) {
+    const angle=Math.random()*Math.PI*2;
+    const speed=45+Math.random()*145;
+
+    celebrationParticles.push({
+      x:W/2,
+      y:H/2,
+      vx:Math.cos(angle)*speed,
+      vy:Math.sin(angle)*speed-35,
+      life:1.8+Math.random()*.8,
+      maxLife:2.6,
+      size:2+Math.random()*4,
+      color:['#ffe08a','#ffffff','#ffd04b','#a8f0c6','#ffb86b'][i%5]
+    });
+  }
+
+  celebrationActive=true;
+}
+
+// Phase 13 - Update celebration particles
+function updateCelebration(dt) {
+  if(!celebrationActive) return;
+
+  celebrationParticles=celebrationParticles.filter(p=>p.life>0);
+
+  celebrationParticles.forEach(p=>{
+    p.x+=p.vx*dt;
+    p.y+=p.vy*dt;
+    p.vy+=65*dt;
+    p.vx*=.99;
+    p.life-=dt;
+  });
+
+  if(celebrationParticles.length===0) {
+    celebrationActive=false;
+  }
+}
+
+// Phase 13 - Draw celebration particles
+function drawCelebration() {
+  celebrationParticles.forEach(p=>{
+    x.save();
+    x.globalAlpha=Math.max(0,p.life/p.maxLife);
+    x.fillStyle=p.color;
+    x.shadowColor=p.color;
+    x.shadowBlur=10;
+
+    x.beginPath();
+    x.arc(p.x,p.y,p.size,0,Math.PI*2);
+    x.fill();
+
+    x.restore();
+  });
+
+  x.globalAlpha=1;
+}
+
 function begin(i) {
   lv=i;
   b=[];
@@ -119,6 +184,10 @@ function begin(i) {
   // Phase 12 - Reset transition
   transitionTime=0;
   transitionActive=false;
+
+  // Phase 13 - Reset celebration
+  celebrationParticles=[];
+  celebrationActive=false;
 }
 
 function ring(i,d) {
@@ -147,6 +216,7 @@ function tick(dt) {
   // Phase 12 - Run transition animation
   if(st==='transition') {
     transitionTime+=dt;
+    updateCelebration(dt);
 
     if(transitionTime>=1.6) {
       st=transitionNext;
@@ -227,10 +297,14 @@ function tick(dt) {
     nt=1.2;
 
     if(g>=T.G.length) {
-      // Phase 12 - Start transition after final gate
+      // Phase 12 - Start transition
       transitionActive=true;
       transitionTime=0;
       transitionNext=lv<1?'win':'done';
+
+      // Phase 13 - Celebration starts
+      createCelebration();
+
       st='transition';
     }
   } else if(w>=1) {
@@ -369,7 +443,6 @@ function drawBell(q,i,p,R,tg) {
   const scale=1+bounce*.18;
   const tilt=q.hit>0 ? Math.sin(progress*Math.PI*2)*.10 : 0;
 
-  // Phase 11 - Smooth golden glow
   const glowStrength=q.hit>0 ? Math.sin(progress*Math.PI) : 0;
 
   x.save();
@@ -377,15 +450,10 @@ function drawBell(q,i,p,R,tg) {
   x.rotate(tilt);
   x.scale(scale,scale);
 
-  // Phase 11 - Enhanced outer glow
   if(glowStrength>0) {
     const glowRadius=R+22+glowStrength*16;
 
-    const glow=x.createRadialGradient(
-      0,0,4,
-      0,0,glowRadius
-    );
-
+    const glow=x.createRadialGradient(0,0,4,0,0,glowRadius);
     glow.addColorStop(0,`rgba(255,245,160,${.65*glowStrength})`);
     glow.addColorStop(.5,`rgba(255,205,65,${.35*glowStrength})`);
     glow.addColorStop(1,'rgba(255,190,40,0)');
@@ -609,6 +677,11 @@ function draw() {
   // Phase 12 - Draw transition animation
   if(st==='transition') {
     drawTransition();
+  }
+
+  // Phase 13 - Draw celebration particles
+  if(celebrationActive || celebrationParticles.length>0) {
+    drawCelebration();
   }
 }
 
