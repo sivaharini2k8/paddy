@@ -16,6 +16,11 @@ let waterTime=0;
 let splashes=[];
 let waterRipples=[];
 
+// Phase 12 - Level Transition Animation
+let transitionTime=0;
+let transitionActive=false;
+let transitionNext='win';
+
 // Phase 7 - Improved Bell Sound
 function snd(f,d=1.2,v=.12) {
   try {
@@ -110,6 +115,10 @@ function begin(i) {
   waterTime=0;
   splashes=[];
   waterRipples=[];
+
+  // Phase 12 - Reset transition
+  transitionTime=0;
+  transitionActive=false;
 }
 
 function ring(i,d) {
@@ -135,6 +144,17 @@ function on() {
 }
 
 function tick(dt) {
+  // Phase 12 - Run transition animation
+  if(st==='transition') {
+    transitionTime+=dt;
+
+    if(transitionTime>=1.6) {
+      st=transitionNext;
+      transitionActive=false;
+    }
+    return;
+  }
+
   if(st!='play') return;
 
   const T=LV[lv];
@@ -206,7 +226,13 @@ function tick(dt) {
     note='Gate unlocked!';
     nt=1.2;
 
-    if(g>=T.G.length) st=lv<1?'win':'done';
+    if(g>=T.G.length) {
+      // Phase 12 - Start transition after final gate
+      transitionActive=true;
+      transitionTime=0;
+      transitionNext=lv<1?'win':'done';
+      st='transition';
+    }
   } else if(w>=1) {
     st='lose';
   }
@@ -240,6 +266,44 @@ function ov(a,l) {
 
   T(a,W/2,205,25,'#ffe08a');
   l.forEach((s,i)=>T(s,W/2,255+i*28,14,'#ffffff'));
+  x.restore();
+}
+
+// Phase 12 - Animated transition screen
+function drawTransition() {
+  const progress=Math.min(1,transitionTime/1.6);
+  const fade=Math.sin(progress*Math.PI);
+
+  x.save();
+
+  x.fillStyle=`rgba(5,20,18,${.25+fade*.65})`;
+  x.fillRect(0,0,W,H);
+
+  const radius=35+progress*100;
+
+  for(let i=0;i<3;i++) {
+    x.beginPath();
+    x.arc(W/2,H/2,radius+i*22,0,Math.PI*2);
+    x.strokeStyle=`rgba(255,220,120,${Math.max(0,fade*(.8-i*.2))})`;
+    x.lineWidth=3;
+    x.stroke();
+  }
+
+  const panel=x.createLinearGradient(20,230,340,370);
+  panel.addColorStop(0,'#174b3d');
+  panel.addColorStop(1,'#102b32');
+
+  x.globalAlpha=Math.min(1,progress*3);
+  x.fillStyle=panel;
+  x.fillRect(25,245,310,110);
+
+  x.strokeStyle='#e6c46b';
+  x.lineWidth=2;
+  x.strokeRect(25,245,310,110);
+
+  T('GATE COMPLETE!',W/2,285,22,'#ffe08a');
+  T('Terrace is opening...',W/2,320,15,'#ffffff');
+
   x.restore();
 }
 
@@ -541,6 +605,11 @@ function draw() {
     '',
     'Tap or click to play again'
   ]);
+
+  // Phase 12 - Draw transition animation
+  if(st==='transition') {
+    drawTransition();
+  }
 }
 
 let last=performance.now();
@@ -558,6 +627,7 @@ c.addEventListener('pointerdown',e=>{
   const px=(e.clientX-r.left)*W/r.width;
   const py=(e.clientY-r.top)*H/r.height;
 
+  if(st=='transition') return;
   if(st=='title') return begin(0);
   if(st=='win') return begin(1);
   if(st=='lose') return begin(lv);
@@ -588,6 +658,8 @@ c.addEventListener('pointerdown',e=>{
 
 addEventListener('keydown',e=>{
   if(e.key=='r'||e.key=='R') return begin(lv);
+
+  if(st=='transition') return;
 
   if(st!='play') {
     if(e.key==' '||e.key=='Enter') {
