@@ -3,7 +3,7 @@ const c = document.getElementById('c');
 const x = c.getContext('2d');
 const W = 360, H = 600;
 
-// Phase 28 - Five Levels + Enhanced Water Reflection
+// Phase 29 - Five Levels + Golden Water Glow
 const LV = [
   { n:5, G:[[0,1],[2,3,4],[1,2,3]], rate:.022, surge:0 },
   { n:6, G:[[0,1,4,5],[0,1,2,3],[1,2,3,4,5],[2,3,4]], rate:.03, surge:1 },
@@ -48,7 +48,6 @@ let ambientParticles=[];
 
 function createAmbientParticles() {
   ambientParticles=[];
-
   for(let i=0;i<28;i++) {
     ambientParticles.push({
       x:Math.random()*W,
@@ -64,7 +63,6 @@ function updateAmbientParticles(dt) {
   ambientParticles.forEach(p=>{
     p.y-=p.speed*dt;
     p.phase+=dt*2;
-
     if(p.y<90) {
       p.y=H;
       p.x=Math.random()*W;
@@ -75,19 +73,16 @@ function updateAmbientParticles(dt) {
 function drawAmbientParticles() {
   ambientParticles.forEach(p=>{
     const glow=.3+Math.sin(p.phase)*.3;
-
     x.save();
     x.globalAlpha=glow;
     x.fillStyle='#fff4a8';
     x.shadowColor='#fff0a0';
     x.shadowBlur=12;
-
     x.beginPath();
     x.arc(p.x,p.y,p.size,0,Math.PI*2);
     x.fill();
     x.restore();
   });
-
   x.globalAlpha=1;
 }
 
@@ -99,7 +94,6 @@ function loadProgress() {
       levelUnlocked[i]=
         localStorage.getItem('paddyLevel'+(i+1)+'Unlocked')==='true';
     }
-
     for(let i=0;i<5;i++) {
       scores[i]=0;
       bestScores[i]=Number(
@@ -111,9 +105,7 @@ function loadProgress() {
 
 function unlockLevel(i) {
   if(i<0||i>=5) return;
-
   levelUnlocked[i]=true;
-
   try {
     localStorage.setItem('paddyLevel'+(i+1)+'Unlocked','true');
   } catch(e) {}
@@ -192,13 +184,10 @@ function saveAchievements() {
 
 function unlockAchievement(id) {
   if(unlockedAchievements.includes(id)) return;
-
   const achievement=achievementList.find(a=>a.id===id);
   if(!achievement) return;
-
   unlockedAchievements.push(id);
   saveAchievements();
-
   achievementMessage='Achievement: '+achievement.name;
   achievementTimer=3;
 }
@@ -223,7 +212,6 @@ function saveBestScores() {
 
 function addScore(points) {
   scores[lv]+=points;
-
   if(scores[lv]>bestScores[lv]) {
     bestScores[lv]=scores[lv];
     saveBestScores();
@@ -234,7 +222,6 @@ function addScore(points) {
 function snd(f,d=1.2,v=.12) {
   try {
     aud=aud||(new (window.AudioContext||window.webkitAudioContext)());
-
     if(aud.state==='suspended') aud.resume();
 
     const now=aud.currentTime;
@@ -285,14 +272,13 @@ function pos(i) {
       y:300+Math.floor(i/3)*65
     };
   }
-
   return {
     x:32+i*(W-64)/(b.length-1),
     y:340+(i%2)*36
   };
 }
 
-// Phase 27 - Enhanced Waterfall Splash Animation
+// Phase 27 - Enhanced Waterfall Splash
 function createSplash(px,py) {
   for(let k=0;k<18;k++) {
     const a=-Math.PI/2+(Math.random()-.5)*Math.PI;
@@ -300,12 +286,10 @@ function createSplash(px,py) {
     const life=.55+Math.random()*.4;
 
     splashes.push({
-      x:px,
-      y:py,
+      x:px,y:py,
       vx:Math.cos(a)*speed,
       vy:Math.sin(a)*speed,
-      life,
-      maxLife:life,
+      life,maxLife:life,
       size:2+Math.random()*3,
       type:'drop'
     });
@@ -317,12 +301,10 @@ function createSplash(px,py) {
     const life=.35+Math.random()*.3;
 
     splashes.push({
-      x:px,
-      y:py,
+      x:px,y:py,
       vx:Math.cos(a)*speed,
       vy:Math.sin(a)*speed-20,
-      life,
-      maxLife:life,
+      life,maxLife:life,
       size:1+Math.random()*2,
       type:'spark'
     });
@@ -334,7 +316,6 @@ function createWaterRipple(px,py) {
   waterRipples.push({
     x:px,y:py,radius:2,life:1,maxLife:1,delay:0,width:2
   });
-
   waterRipples.push({
     x:px,y:py,radius:2,life:.85,maxLife:.85,delay:.18,width:1.5
   });
@@ -343,7 +324,6 @@ function createWaterRipple(px,py) {
 // Celebration
 function createCelebration() {
   celebrationParticles=[];
-
   for(let i=0;i<65;i++) {
     const angle=Math.random()*Math.PI*2;
     const speed=45+Math.random()*145;
@@ -358,15 +338,12 @@ function createCelebration() {
       color:['#ffe08a','#ffffff','#ffd04b','#a8f0c6','#ffb86b'][i%5]
     });
   }
-
   celebrationActive=true;
 }
 
 function updateCelebration(dt) {
   if(!celebrationActive) return;
-
   celebrationParticles=celebrationParticles.filter(p=>p.life>0);
-
   celebrationParticles.forEach(p=>{
     p.x+=p.vx*dt;
     p.y+=p.vy*dt;
@@ -374,10 +351,7 @@ function updateCelebration(dt) {
     p.vx*=.99;
     p.life-=dt;
   });
-
-  if(celebrationParticles.length===0) {
-    celebrationActive=false;
-  }
+  if(celebrationParticles.length===0) celebrationActive=false;
 }
 
 function drawCelebration() {
@@ -387,14 +361,11 @@ function drawCelebration() {
     x.fillStyle=p.color;
     x.shadowColor=p.color;
     x.shadowBlur=10;
-
     x.beginPath();
     x.arc(p.x,p.y,p.size,0,Math.PI*2);
     x.fill();
-
     x.restore();
   });
-
   x.globalAlpha=1;
 }
 
@@ -409,7 +380,6 @@ function begin(i) {
 
   lv=i;
   b=[];
-
   for(let k=0;k<LV[i].n;k++) {
     b.push({r:0,p:0,d:0,hit:0});
   }
@@ -428,7 +398,6 @@ function begin(i) {
   rot=[];
 
   scores[i]=0;
-
   transitionTime=0;
   transitionActive=false;
   celebrationParticles=[];
@@ -439,9 +408,7 @@ function begin(i) {
 // Bell Activation
 function ring(i,d) {
   if(!b[i]||b[i].d>0) return;
-
   const duration=lv===0?d:8;
-
   b[i].r=Math.max(0,b[i].r,duration);
   b[i].hit=.28;
   snd(F[i],1.5,.11);
@@ -452,12 +419,9 @@ function hit(i) {
 
   totalBellsPlayed++;
   saveGameStats();
-
   unlockAchievement('firstBell');
 
-  if(totalBellsPlayed>=10) {
-    unlockAchievement('bellMaster');
-  }
+  if(totalBellsPlayed>=10) unlockAchievement('bellMaster');
 
   ring(i,1.8);
 
@@ -483,7 +447,6 @@ function tick(dt) {
   if(st==='transition') {
     transitionTime+=dt;
     updateCelebration(dt);
-
     if(transitionTime>=1.6) {
       st=transitionNext;
       transitionActive=false;
@@ -494,13 +457,11 @@ function tick(dt) {
   if(paused||st!=='play') return;
 
   const T=LV[lv];
-
   waterTime+=dt;
   w+=T.rate*dt;
 
-  // Phase 27 - Smooth Splash Particle Physics
+  // Phase 27 - Splash Particle Physics
   splashes=splashes.filter(p=>p.life>0);
-
   splashes.forEach(p=>{
     p.x+=p.vx*dt;
     p.y+=p.vy*dt;
@@ -511,13 +472,11 @@ function tick(dt) {
 
   // Phase 25 - Ripple Animation Update
   waterRipples=waterRipples.filter(r=>r.life>0);
-
   waterRipples.forEach(r=>{
     if(r.delay>0) {
       r.delay=Math.max(0,r.delay-dt);
       return;
     }
-
     r.radius+=105*dt;
     r.life-=dt*.85;
   });
@@ -527,15 +486,12 @@ function tick(dt) {
   // Monsoon Surge
   if(T.surge&&(sg-=dt)<=0) {
     sg=15;
-
     for(let k=0;k<T.surge;k++) {
       const i=Math.floor(Math.random()*b.length);
-
       b[i].d=2.2;
       b[i].r=0;
       b[i].p=0;
     }
-
     note=T.surge>1?'Double monsoon surge!':'Monsoon surge!';
     nt=1.6;
   }
@@ -567,12 +523,9 @@ function tick(dt) {
 
   if(ok>.15) {
     ok=0;
-
     addScore(t.length*10);
-
     totalGatesCompleted++;
     saveGameStats();
-
     unlockAchievement('gateOpener');
 
     g++;
@@ -592,30 +545,23 @@ function tick(dt) {
         unlockLevel(1);
         unlockAchievement('levelChampion');
       }
-
       if(lv===1) {
         unlockLevel(2);
         unlockAchievement('paddyLegend');
       }
-
       if(lv===2) {
         unlockLevel(3);
         unlockAchievement('waterMaster');
       }
-
       if(lv===3) {
         unlockLevel(4);
         unlockAchievement('ancientGuardian');
       }
-
-      if(lv===4) {
-        unlockAchievement('royalGuardian');
-      }
+      if(lv===4) unlockAchievement('royalGuardian');
 
       transitionActive=true;
       transitionTime=0;
       transitionNext=lv===0?'win':'done';
-
       createCelebration();
       st='transition';
     }
@@ -654,7 +600,6 @@ function ov(a,l) {
 
   T(a,W/2,205,25,'#ffe08a');
   l.forEach((s,i)=>T(s,W/2,255+i*28,14,'#ffffff'));
-
   x.restore();
 }
 
@@ -664,7 +609,6 @@ function drawTransition() {
   const fade=Math.sin(progress*Math.PI);
 
   x.save();
-
   x.fillStyle=`rgba(5,20,18,${.25+fade*.65})`;
   x.fillRect(0,0,W,H);
 
@@ -692,7 +636,6 @@ function drawTransition() {
 
   T('GATE COMPLETE!',W/2,285,22,'#ffe08a');
   T('Terrace is opening...',W/2,320,15,'#ffffff');
-
   x.restore();
 }
 
@@ -712,13 +655,11 @@ function drawGear(mx,my,angle,active) {
   x.fill();
 
   x.beginPath();
-
   for(let k=0;k<32;k++) {
     const a=k*Math.PI/16;
     const r=[12,12,16,16][k%4];
     const px=Math.cos(a)*r;
     const py=Math.sin(a)*r;
-
     if(k===0) x.moveTo(px,py);
     else x.lineTo(px,py);
   }
@@ -748,7 +689,6 @@ function drawGear(mx,my,angle,active) {
   x.arc(0,0,4,0,Math.PI*2);
   x.fillStyle=active?'#fff0a0':'#d9b46a';
   x.fill();
-
   x.restore();
 }
 
@@ -756,7 +696,6 @@ function drawGear(mx,my,angle,active) {
 function drawBell(q,i,p,R,tg) {
   const progress=q.hit>0?(0.28-q.hit)/0.28:1;
   const bounce=q.hit>0?Math.sin(progress*Math.PI):0;
-
   const scale=1+bounce*.18;
   const tilt=q.hit>0?Math.sin(progress*Math.PI*2)*.10:0;
   const glowStrength=q.hit>0?Math.sin(progress*Math.PI):0;
@@ -817,24 +756,19 @@ function drawBell(q,i,p,R,tg) {
     x.arc(0,0,R,0,Math.PI*2);
     x.fill();
   }
-
   x.restore();
 }
 
 // Achievement Notification
 function drawAchievementNotification() {
   if(achievementTimer<=0||!achievementMessage) return;
-
   x.save();
   x.globalAlpha=Math.min(1,achievementTimer);
-
   x.fillStyle='#174b3d';
   x.fillRect(25,95,310,48);
-
   x.strokeStyle='#ffe08a';
   x.lineWidth=2;
   x.strokeRect(25,95,310,48);
-
   T('🏆 '+achievementMessage,W/2,125,15,'#ffe08a');
   x.restore();
 }
@@ -842,7 +776,6 @@ function drawAchievementNotification() {
 // Achievement List
 function drawAchievementList() {
   x.save();
-
   x.fillStyle='rgba(5,20,18,.94)';
   x.fillRect(0,0,W,H);
 
@@ -871,21 +804,17 @@ function drawAchievementList() {
   x.fillStyle='#e6c46b';
   x.fillRect(90,510,180,48);
   T('BACK TO TITLE',W/2,540,15,'#173c32');
-
   x.restore();
 }
 
 // Achievement Button
 function drawAchievementButton() {
   x.save();
-
   x.fillStyle='#e6c46b';
   x.fillRect(75,510,210,52);
-
   x.strokeStyle='#80501f';
   x.lineWidth=2;
   x.strokeRect(75,510,210,52);
-
   T('🏆 VIEW ACHIEVEMENTS',W/2,542,15,'#173c32');
   x.restore();
 }
@@ -893,14 +822,11 @@ function drawAchievementButton() {
 // Level Button
 function drawLevelButton(label,y,unlocked) {
   x.save();
-
   x.fillStyle=unlocked?'#e6c46b':'#777777';
   x.fillRect(55,y,250,38);
-
   x.strokeStyle='#80501f';
   x.lineWidth=2;
   x.strokeRect(55,y,250,38);
-
   T(label,W/2,y+25,12,unlocked?'#173c32':'#eeeeee');
   x.restore();
 }
@@ -908,7 +834,6 @@ function drawLevelButton(label,y,unlocked) {
 // Title Screen
 function drawTitleScreen() {
   x.save();
-
   x.fillStyle='rgba(5,20,18,.88)';
   x.fillRect(0,0,W,H);
 
@@ -947,7 +872,6 @@ function drawTitleScreen() {
   }
 
   drawAchievementButton();
-
   x.restore();
 }
 
@@ -1007,9 +931,7 @@ function draw() {
     x.beginPath();
     x.moveTo(0,H);
     x.lineTo(0,waveY(0,0,4));
-
     for(let k=0;k<=W;k+=6) x.lineTo(k,waveY(k,0,4));
-
     x.lineTo(W,H);
     x.closePath();
     x.fill();
@@ -1018,9 +940,7 @@ function draw() {
     x.beginPath();
     x.moveTo(0,H);
     x.lineTo(0,waveY(0,10,3));
-
     for(let k=0;k<=W;k+=6) x.lineTo(k,waveY(k,10,3));
-
     x.lineTo(W,H);
     x.closePath();
     x.fill();
@@ -1028,19 +948,16 @@ function draw() {
     x.strokeStyle='rgba(225,248,255,.82)';
     x.lineWidth=2;
     x.beginPath();
-
     for(let k=0;k<=W;k+=6) {
       const y=waveY(k,0,4);
       if(k===0) x.moveTo(k,y);
       else x.lineTo(k,y);
     }
-
     x.stroke();
 
     // Phase 25 - Enhanced Double Ripple Drawing
     waterRipples.forEach(r=>{
       if(r.delay>0) return;
-
       const fade=Math.max(0,r.life/r.maxLife);
 
       x.save();
@@ -1051,15 +968,7 @@ function draw() {
       x.shadowBlur=8;
 
       x.beginPath();
-      x.ellipse(
-        r.x,
-        r.y,
-        r.radius*1.5,
-        r.radius*.48,
-        0,
-        0,
-        Math.PI*2
-      );
+      x.ellipse(r.x,r.y,r.radius*1.5,r.radius*.48,0,0,Math.PI*2);
       x.stroke();
       x.restore();
     });
@@ -1079,22 +988,18 @@ function draw() {
 
       x.beginPath();
       x.moveTo(shift-50,yy);
-
       x.quadraticCurveTo(
         shift,
         yy+Math.sin(time*1.5+r)*5,
         shift+50,
         yy
       );
-
       x.stroke();
       x.restore();
     }
 
     // Phase 28 - Enhanced Water Surface Reflection
     x.save();
-
-    // Keep reflections inside the water area
     x.beginPath();
     x.moveTo(0,waveY(0,0,4));
 
@@ -1121,14 +1026,12 @@ function draw() {
 
       x.beginPath();
       x.moveTo(shift-length,yy);
-
       x.quadraticCurveTo(
         shift,
         yy-3-Math.sin(time+r)*3,
         shift+length,
         yy
       );
-
       x.stroke();
     }
 
@@ -1136,7 +1039,6 @@ function draw() {
     for(let r=0;r<9;r++) {
       const sx=(time*(11+r*3)+r*47)%(W+30)-15;
       const sy=top+20+(r*29)%(Math.max(30,H-top-25));
-
       const glow=.25+.35*(.5+.5*Math.sin(time*3+r));
 
       x.globalAlpha=glow;
@@ -1152,19 +1054,61 @@ function draw() {
     x.restore();
     x.globalAlpha=1;
 
+    // Phase 29 - Golden Water Glow Effect
+    x.save();
+
+    // Clip golden glow inside the moving water surface
+    x.beginPath();
+    x.moveTo(0,waveY(0,0,4));
+
+    for(let k=0;k<=W;k+=6) {
+      x.lineTo(k,waveY(k,0,4));
+    }
+
+    x.lineTo(W,H);
+    x.lineTo(0,H);
+    x.closePath();
+    x.clip();
+
+    // Soft golden light across the water
+    const goldGlow=x.createLinearGradient(0,top,0,H);
+    goldGlow.addColorStop(0,'rgba(255,215,90,.22)');
+    goldGlow.addColorStop(.35,'rgba(255,195,65,.09)');
+    goldGlow.addColorStop(1,'rgba(255,195,65,0)');
+
+    x.fillStyle=goldGlow;
+    x.fillRect(0,top,W,H-top);
+
+    // Moving golden shimmer
+    for(let r=0;r<6;r++) {
+      const sx=(time*(13+r*4)+r*71)%(W+100)-50;
+      const sy=top+25+r*32+Math.sin(time*1.4+r)*5;
+      const pulse=.25+.25*(.5+.5*Math.sin(time*2+r));
+
+      const shimmer=x.createRadialGradient(sx,sy,2,sx,sy,35);
+      shimmer.addColorStop(0,`rgba(255,230,140,${pulse})`);
+      shimmer.addColorStop(1,'rgba(255,205,80,0)');
+
+      x.fillStyle=shimmer;
+      x.beginPath();
+      x.arc(sx,sy,35,0,Math.PI*2);
+      x.fill();
+    }
+
+    x.restore();
+    x.globalAlpha=1;
+
     // Phase 27 - Glowing Waterfall Splash Drawing
     splashes.forEach(p=>{
       const fade=Math.max(0,p.life/p.maxLife);
 
       x.save();
       x.globalAlpha=fade;
-
       x.fillStyle=p.type==='spark'?'#ffffff':'#b9efff';
       x.shadowColor='#a8eaff';
       x.shadowBlur=p.type==='spark'?10:6;
 
       x.beginPath();
-
       x.ellipse(
         p.x,
         p.y,
@@ -1174,7 +1118,6 @@ function draw() {
         0,
         Math.PI*2
       );
-
       x.fill();
       x.restore();
     });
@@ -1193,7 +1136,6 @@ function draw() {
     x.fill();
 
     T(paused?'▶':'Ⅱ',W-65,32,19,'#ffe08a');
-
     T('Flood '+Math.round(w*100)+'%',14,54,14,w>.7?'#ff8a7a':'#bfe0ff','left');
     T('Score: '+currentScore(),W-14,48,14,'#ffe08a','right');
     T('Best: '+bestScore(),W-14,68,13,'#ffffff','right');
@@ -1205,7 +1147,6 @@ function draw() {
         const s=[i-1,i,i+1].filter(j=>j>=0&&j<b.length);
         return s.length===tg.length&&s.every((v,k)=>v===tg[k]);
       });
-
       if(h>=0) T('Hint: strike bell '+(h+1),W/2,H-24,15,'#fff');
     } else if(st==='play') {
       T('Match the exact ◆ chord.',W/2,H-24,13,'#fff');
@@ -1213,7 +1154,6 @@ function draw() {
   }
 
   if(st==='title') drawTitleScreen();
-
   if(st==='achievements') drawAchievementList();
 
   if(st==='win') {
@@ -1251,7 +1191,6 @@ function draw() {
   }
 
   if(st==='transition') drawTransition();
-
   if(celebrationActive||celebrationParticles.length>0) drawCelebration();
 
   if(paused&&st==='play') {
@@ -1303,12 +1242,10 @@ c.addEventListener('pointerdown',e=>{
         if(py>=y&&py<=y+38) return begin(i);
       }
     }
-
     return;
   }
 
   if(st==='win') return begin(1);
-
   if(st==='lose') return begin(lv);
 
   if(st==='done') {
@@ -1327,7 +1264,6 @@ c.addEventListener('pointerdown',e=>{
   }
 
   if(Date.now()-lock<250) return;
-
   if(px>W-50&&py<50) return begin(lv);
 
   let best=-1,bd=38;
@@ -1335,7 +1271,6 @@ c.addEventListener('pointerdown',e=>{
   b.forEach((_,i)=>{
     const p=pos(i);
     const d=Math.hypot(p.x-px,p.y-py);
-
     if(d<bd) {
       bd=d;
       best=i;
@@ -1356,7 +1291,6 @@ c.addEventListener('pointerdown',e=>{
 // Keyboard Controls
 addEventListener('keydown',e=>{
   if(e.key==='r'||e.key==='R') return begin(lv);
-
   if(st==='transition') return;
 
   if(st==='achievements') {
@@ -1388,11 +1322,9 @@ addEventListener('keydown',e=>{
       else if(st==='title') begin(0);
       else begin(lv);
     }
-
     return;
   }
 
   const i=parseInt(e.key)-1;
-
   if(i>=0&&i<b.length) hit(i);
 });
