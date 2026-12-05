@@ -13,19 +13,55 @@ const F = [262,294,330,392,440,523];
 let lv=0, st='title', b=[], g=0, w=.2, ok=0;
 let sg=7, note='', nt=0, rot=[], lock=0, aud;
 
+// Phase 7 - Improved Bell Sound
 function snd(f,d=1.2,v=.12) {
   try {
     aud = aud || new (window.AudioContext || window.webkitAudioContext)();
+
+    if(aud.state === 'suspended') aud.resume();
+
+    const now = aud.currentTime;
     const o = aud.createOscillator();
+    const overtone = aud.createOscillator();
     const n = aud.createGain();
-    o.type = 'triangle';
-    o.frequency.value = f;
-    n.gain.setValueAtTime(v,aud.currentTime);
-    n.gain.exponentialRampToValueAtTime(.001,aud.currentTime+d);
-    o.connect(n).connect(aud.destination);
-    o.start();
-    o.stop(aud.currentTime+d);
+    const filter = aud.createBiquadFilter();
+
+    o.type = 'sine';
+    overtone.type = 'triangle';
+
+    o.frequency.setValueAtTime(f,now);
+    overtone.frequency.setValueAtTime(f*2.01,now);
+
+    filter.type = 'lowpass';
+    filter.frequency.value = 2200;
+
+    n.gain.setValueAtTime(.001,now);
+    n.gain.exponentialRampToValueAtTime(v,now+.025);
+    n.gain.exponentialRampToValueAtTime(.001,now+d);
+
+    const secondGain = aud.createGain();
+    secondGain.gain.value = .22;
+
+    o.connect(filter);
+    overtone.connect(secondGain);
+    secondGain.connect(filter);
+    filter.connect(n);
+    n.connect(aud.destination);
+
+    o.start(now);
+    overtone.start(now);
+    o.stop(now+d);
+    overtone.stop(now+d);
   } catch(e) {}
+}
+
+// Phase 7 - Gate Unlock Melody
+function gateMelody(sequence) {
+  sequence.forEach((f,k)=>{
+    setTimeout(()=>{
+      snd(f*2,.7,.09);
+    },k*150);
+  });
 }
 
 function pos(i) {
@@ -47,14 +83,19 @@ function begin(i) {
 
 function ring(i,d) {
   if(!b[i] || b[i].d>0) return;
+
   b[i].r=Math.max(b[i].r,d);
   b[i].hit=.28;
-  snd(F[i]);
+
+  // Different bell frequencies
+  snd(F[i],1.5,.11);
 }
 
 function hit(i) {
   if(!b[i] || b[i].d>0) return;
+
   ring(i,1.8);
+
   for(const j of [i-1,i+1]) {
     if(b[j] && b[j].d<=0) b[j].p=.2;
   }
@@ -111,9 +152,11 @@ function tick(dt) {
     g++;
     w=Math.max(0,w-.2);
 
-    t.forEach((v,k)=>setTimeout(()=>snd(F[v]*2,1.4),k*90));
+    // Special gate melody
+    gateMelody(t.map(v=>F[v]));
 
     b.forEach(q=>{q.r=0;q.p=0});
+
     note='Gate unlocked!';
     nt=1.2;
 
@@ -228,7 +271,6 @@ function drawBell(q,i,p,R,tg) {
   x.rotate(tilt);
   x.scale(scale,scale);
 
-  // Bell glow
   if(q.r>0) {
     const glow=x.createRadialGradient(0,0,5,0,0,R+18);
     glow.addColorStop(0,'rgba(255,245,160,.85)');
@@ -241,7 +283,6 @@ function drawBell(q,i,p,R,tg) {
     x.fill();
   }
 
-  // Bell body
   const bell=x.createLinearGradient(-R,-R,R,R);
   bell.addColorStop(0,'#ffe58a');
   bell.addColorStop(.5,q.r>0?'#ffcf45':'#c98a3a');
@@ -256,15 +297,12 @@ function drawBell(q,i,p,R,tg) {
   x.lineWidth=q.hit>0?4:3;
   x.stroke();
 
-  // Bell number
   T(i+1,0,6,18,'#3a2410');
 
-  // Active chord marker
   if(tg.includes(i)&&st=='play') {
     T('◆',0,-R-10,18,ok>0?'#fff':'#e0a800');
   }
 
-  // Disabled bell overlay
   if(q.d>0) {
     x.fillStyle='rgba(30,100,200,.7)';
     x.beginPath();
@@ -313,7 +351,6 @@ function draw() {
       drawBell(q,i,p,R,tg);
     });
 
-    // Animated water
     const top=H-w*(H-110);
     const time=performance.now()/500;
 
@@ -330,7 +367,6 @@ function draw() {
     x.closePath();
     x.fill();
 
-    // Water wave highlight
     x.strokeStyle='rgba(220,245,255,.65)';
     x.lineWidth=2;
     x.beginPath();
