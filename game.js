@@ -20,7 +20,6 @@ let waterRipples=[];
 function snd(f,d=1.2,v=.12) {
   try {
     aud = aud || new (window.AudioContext || window.webkitAudioContext)();
-
     if(aud.state === 'suspended') aud.resume();
 
     const now = aud.currentTime;
@@ -31,7 +30,6 @@ function snd(f,d=1.2,v=.12) {
 
     o.type = 'sine';
     overtone.type = 'triangle';
-
     o.frequency.setValueAtTime(f,now);
     overtone.frequency.setValueAtTime(f*2.01,now);
 
@@ -61,9 +59,7 @@ function snd(f,d=1.2,v=.12) {
 // Phase 7 - Gate Unlock Melody
 function gateMelody(sequence) {
   sequence.forEach((f,k)=>{
-    setTimeout(()=>{
-      snd(f*2,.7,.09);
-    },k*150);
+    setTimeout(()=>snd(f*2,.7,.09),k*150);
   });
 }
 
@@ -81,8 +77,7 @@ function createSplash(px,py) {
     const speed=35+Math.random()*75;
 
     splashes.push({
-      x:px,
-      y:py,
+      x:px,y:py,
       vx:Math.cos(a)*speed,
       vy:Math.sin(a)*speed-25,
       life:.45+Math.random()*.25,
@@ -95,8 +90,7 @@ function createSplash(px,py) {
 // Phase 10 - Water Ripple Effect
 function createWaterRipple(px,py) {
   waterRipples.push({
-    x:px,
-    y:py,
+    x:px,y:py,
     radius:2,
     life:1,
     maxLife:1
@@ -121,9 +115,8 @@ function begin(i) {
 function ring(i,d) {
   if(!b[i] || b[i].d>0) return;
 
-  b[i].r=Math.max(b[i].r,d);
+  b[i].r=Math.max(0,b[i].r,d);
   b[i].hit=.28;
-
   snd(F[i],1.5,.11);
 }
 
@@ -145,13 +138,11 @@ function tick(dt) {
   if(st!='play') return;
 
   const T=LV[lv];
-
   waterTime+=dt;
   w+=T.rate*dt;
 
   // Update splash particles
   splashes=splashes.filter(p=>p.life>0);
-
   splashes.forEach(p=>{
     p.x+=p.vx*dt;
     p.y+=p.vy*dt;
@@ -161,7 +152,6 @@ function tick(dt) {
 
   // Phase 10 - Update water ripples
   waterRipples=waterRipples.filter(r=>r.life>0);
-
   waterRipples.forEach(r=>{
     r.radius+=90*dt;
     r.life-=dt*.8;
@@ -210,9 +200,7 @@ function tick(dt) {
     ok=0;
     g++;
     w=Math.max(0,w-.2);
-
     gateMelody(t.map(v=>F[v]));
-
     b.forEach(q=>{q.r=0;q.p=0});
 
     note='Gate unlocked!';
@@ -251,11 +239,7 @@ function ov(a,l) {
   x.fillRect(55,225,250,2);
 
   T(a,W/2,205,25,'#ffe08a');
-
-  l.forEach((s,i)=>{
-    T(s,W/2,255+i*28,14,'#ffffff');
-  });
-
+  l.forEach((s,i)=>T(s,W/2,255+i*28,14,'#ffffff'));
   x.restore();
 }
 
@@ -280,7 +264,6 @@ function drawGear(mx,my,angle,active) {
     const r=[12,12,16,16][k%4];
     const px=Math.cos(a)*r;
     const py=Math.sin(a)*r;
-
     if(k===0) x.moveTo(px,py);
     else x.lineTo(px,py);
   }
@@ -294,7 +277,6 @@ function drawGear(mx,my,angle,active) {
 
   x.fillStyle=metal;
   x.fill();
-
   x.strokeStyle='#68431f';
   x.lineWidth=2;
   x.stroke();
@@ -303,7 +285,6 @@ function drawGear(mx,my,angle,active) {
   x.arc(0,0,8,0,Math.PI*2);
   x.fillStyle='#563719';
   x.fill();
-
   x.strokeStyle='#e6c46b';
   x.lineWidth=2;
   x.stroke();
@@ -316,7 +297,7 @@ function drawGear(mx,my,angle,active) {
   x.restore();
 }
 
-// Phase 6 - Bell Hit Animation
+// Phase 6 + Phase 11 - Bell Hit and Glow Animation
 function drawBell(q,i,p,R,tg) {
   const progress=q.hit>0 ? (0.28-q.hit)/0.28 : 1;
   const bounce=q.hit>0 ? Math.sin(progress*Math.PI) : 0;
@@ -324,10 +305,32 @@ function drawBell(q,i,p,R,tg) {
   const scale=1+bounce*.18;
   const tilt=q.hit>0 ? Math.sin(progress*Math.PI*2)*.10 : 0;
 
+  // Phase 11 - Smooth golden glow
+  const glowStrength=q.hit>0 ? Math.sin(progress*Math.PI) : 0;
+
   x.save();
   x.translate(p.x,p.y);
   x.rotate(tilt);
   x.scale(scale,scale);
+
+  // Phase 11 - Enhanced outer glow
+  if(glowStrength>0) {
+    const glowRadius=R+22+glowStrength*16;
+
+    const glow=x.createRadialGradient(
+      0,0,4,
+      0,0,glowRadius
+    );
+
+    glow.addColorStop(0,`rgba(255,245,160,${.65*glowStrength})`);
+    glow.addColorStop(.5,`rgba(255,205,65,${.35*glowStrength})`);
+    glow.addColorStop(1,'rgba(255,190,40,0)');
+
+    x.fillStyle=glow;
+    x.beginPath();
+    x.arc(0,0,glowRadius,0,Math.PI*2);
+    x.fill();
+  }
 
   if(q.r>0) {
     const glow=x.createRadialGradient(0,0,5,0,0,R+18);
@@ -351,7 +354,7 @@ function drawBell(q,i,p,R,tg) {
   x.arc(0,0,R,0,Math.PI*2);
   x.fill();
 
-  x.strokeStyle=q.hit>0?'#fff0a0':'#5a3a18';
+  x.strokeStyle=(q.hit>0)?'#fff0a0':'#5a3a18';
   x.lineWidth=q.hit>0?4:3;
   x.stroke();
 
@@ -417,42 +420,34 @@ function draw() {
       Math.sin(k/27+time*1.8)*amp+
       Math.sin(k/15-time*1.25)*amp*.45;
 
-    // Main water body
     x.fillStyle='rgba(35,125,205,.62)';
     x.beginPath();
     x.moveTo(0,H);
     x.lineTo(0,waveY(0,0,4));
 
-    for(let k=0;k<=W;k+=6) {
-      x.lineTo(k,waveY(k,0,4));
-    }
+    for(let k=0;k<=W;k+=6) x.lineTo(k,waveY(k,0,4));
 
     x.lineTo(W,H);
     x.closePath();
     x.fill();
 
-    // Deeper blue moving layer
     x.fillStyle='rgba(15,85,165,.20)';
     x.beginPath();
     x.moveTo(0,H);
     x.lineTo(0,waveY(0,10,3));
 
-    for(let k=0;k<=W;k+=6) {
-      x.lineTo(k,waveY(k,10,3));
-    }
+    for(let k=0;k<=W;k+=6) x.lineTo(k,waveY(k,10,3));
 
     x.lineTo(W,H);
     x.closePath();
     x.fill();
 
-    // Bright moving surface highlight
     x.strokeStyle='rgba(225,248,255,.82)';
     x.lineWidth=2;
     x.beginPath();
 
     for(let k=0;k<=W;k+=6) {
       const y=waveY(k,0,4);
-
       if(k===0) x.moveTo(k,y);
       else x.lineTo(k,y);
     }
@@ -465,17 +460,14 @@ function draw() {
       x.globalAlpha=Math.max(0,r.life/r.maxLife);
       x.strokeStyle='#d8f5ff';
       x.lineWidth=2;
-
       x.beginPath();
       x.arc(r.x,r.y,r.radius,0,Math.PI*2);
       x.stroke();
-
       x.restore();
     });
 
     x.globalAlpha=1;
 
-    // Small flowing ripple lines
     x.strokeStyle='rgba(210,240,255,.30)';
     x.lineWidth=1;
 
@@ -578,7 +570,6 @@ c.addEventListener('pointerdown',e=>{
   b.forEach((_,i)=>{
     const p=pos(i);
     const d=Math.hypot(p.x-px,p.y-py);
-
     if(d<bd) {
       bd=d;
       best=i;
@@ -590,7 +581,6 @@ c.addEventListener('pointerdown',e=>{
     const p=pos(best);
     createSplash(p.x,p.y+24);
 
-    // Phase 10 - Create ripple on water surface
     const waterY=H-w*(H-110);
     createWaterRipple(p.x,waterY);
   }
@@ -607,6 +597,5 @@ addEventListener('keydown',e=>{
   }
 
   const i=parseInt(e.key)-1;
-
   if(i>=0&&i<b.length) hit(i);
 });
