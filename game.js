@@ -3,7 +3,7 @@ const c = document.getElementById('c');
 const x = c.getContext('2d');
 const W = 360, H = 600;
 
-// Phase 25 - Five Levels + Ambient Effects + Enhanced Water Ripples
+// Phase 26 - Five Levels + Smooth Water Flow + Ambient Effects
 const LV = [
   { n:5, G:[[0,1],[2,3,4],[1,2,3]], rate:.022, surge:0 },
   { n:6, G:[[0,1,4,5],[0,1,2,3],[1,2,3,4,5],[2,3,4]], rate:.03, surge:1 },
@@ -986,9 +986,11 @@ function draw() {
     const top=H-w*(H-110);
     const time=waterTime;
 
+    // Phase 26 - Smooth Multi-Layer Water Flow
     const waveY=(k,offset,amp)=>top+offset+
-      Math.sin(k/27+time*1.8)*amp+
-      Math.sin(k/15-time*1.25)*amp*.45;
+      Math.sin(k/38+time*1.5)*amp+
+      Math.sin(k/19-time*1.1)*amp*.5+
+      Math.sin(k/65+time*.8)*amp*.35;
 
     x.fillStyle='rgba(35,125,205,.62)';
     x.beginPath();
@@ -1053,18 +1055,29 @@ function draw() {
 
     x.globalAlpha=1;
 
-    x.strokeStyle='rgba(210,240,255,.30)';
-    x.lineWidth=1;
+    // Phase 26 - Smooth Flowing Water Currents
+    for(let r=0;r<7;r++) {
+      const yy=top+18+r*19+Math.sin(time*1.2+r)*3;
+      const shift=(time*(22+r*3)+r*67)%(W+100);
 
-    for(let r=0;r<3;r++) {
-      const yy=top+24+r*22+Math.sin(time*1.5+r)*3;
-      const shift=(time*34+r*58)%(W+70);
+      x.save();
+      x.strokeStyle=r%2
+        ?'rgba(210,245,255,.20)'
+        :'rgba(255,255,255,.32)';
+      x.lineWidth=r%2?1:1.5;
 
       x.beginPath();
-      x.moveTo(shift-35,yy);
-      x.lineTo(shift,yy+Math.sin(time+r)*2);
-      x.lineTo(shift+35,yy);
+      x.moveTo(shift-50,yy);
+
+      x.quadraticCurveTo(
+        shift,
+        yy+Math.sin(time*1.5+r)*5,
+        shift+50,
+        yy
+      );
+
       x.stroke();
+      x.restore();
     }
 
     splashes.forEach(p=>{
