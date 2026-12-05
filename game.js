@@ -1,42 +1,30 @@
+
 const c = document.getElementById('c');
 const x = c.getContext('2d');
 const W = 360, H = 600;
 
-// Phase 22 - Four Level System
+// Phase 24 - Five Levels + Ambient Visual Effects
 const LV = [
+  { n:5, G:[[0,1],[2,3,4],[1,2,3]], rate:.022, surge:0 },
+  { n:6, G:[[0,1,4,5],[0,1,2,3],[1,2,3,4,5],[2,3,4]], rate:.03, surge:1 },
+  { n:7, G:[[0,2,4],[1,3,5,6],[0,1,3,5],[2,3,4,5,6]], rate:.034, surge:1 },
+  { n:8, G:[[0,2,4,6],[1,3,5,7],[0,1,4,5],[2,3,6,7],[0,2,3,5,7]], rate:.038, surge:1 },
   {
-    n: 5,
-    G: [[0,1],[2,3,4],[1,2,3]],
-    rate: .022,
-    surge: 0
-  },
-  {
-    n: 6,
-    G: [[0,1,4,5],[0,1,2,3],[1,2,3,4,5],[2,3,4]],
-    rate: .03,
-    surge: 1
-  },
-  {
-    n: 7,
-    G: [[0,2,4],[1,3,5,6],[0,1,3,5],[2,3,4,5,6]],
-    rate: .034,
-    surge: 1
-  },
-  {
-    n: 8,
-    G: [
-      [0,2,4,6],
+    n:9,
+    G:[
+      [0,2,4,6,8],
       [1,3,5,7],
-      [0,1,4,5],
-      [2,3,6,7],
-      [0,2,3,5,7]
+      [0,1,3,5,7],
+      [2,4,6,8],
+      [0,2,3,5,6,8],
+      [1,2,4,6,7]
     ],
-    rate: .038,
-    surge: 1
+    rate:.042,
+    surge:2
   }
 ];
 
-const F = [262,294,330,392,440,523,587,659];
+const F = [262,294,330,392,440,523,587,659,784];
 
 let lv=0, st='title', b=[], g=0, w=.2, ok=0;
 let sg=15, note='', nt=0, rot=[], lock=0, aud;
@@ -51,19 +39,68 @@ let transitionNext='win';
 let celebrationParticles=[];
 let celebrationActive=false;
 
-let scores=[0,0,0,0];
-let bestScores=[0,0,0,0];
+let scores=[0,0,0,0,0];
+let bestScores=[0,0,0,0,0];
+let levelUnlocked=[true,false,false,false,false];
 
-let levelUnlocked=[true,false,false,false];
+// Phase 24 - Ambient Fireflies
+let ambientParticles=[];
+
+function createAmbientParticles() {
+  ambientParticles=[];
+
+  for(let i=0;i<28;i++) {
+    ambientParticles.push({
+      x:Math.random()*W,
+      y:100+Math.random()*450,
+      size:1.5+Math.random()*2,
+      speed:8+Math.random()*15,
+      phase:Math.random()*Math.PI*2
+    });
+  }
+}
+
+function updateAmbientParticles(dt) {
+  ambientParticles.forEach(p=>{
+    p.y-=p.speed*dt;
+    p.phase+=dt*2;
+
+    if(p.y<90) {
+      p.y=H;
+      p.x=Math.random()*W;
+    }
+  });
+}
+
+function drawAmbientParticles() {
+  ambientParticles.forEach(p=>{
+    const glow=.3+Math.sin(p.phase)*.3;
+
+    x.save();
+    x.globalAlpha=glow;
+    x.fillStyle='#fff4a8';
+    x.shadowColor='#fff0a0';
+    x.shadowBlur=12;
+
+    x.beginPath();
+    x.arc(p.x,p.y,p.size,0,Math.PI*2);
+    x.fill();
+    x.restore();
+  });
+
+  x.globalAlpha=1;
+}
+
+createAmbientParticles();
 
 function loadProgress() {
   try {
-    for(let i=1;i<4;i++) {
+    for(let i=1;i<5;i++) {
       levelUnlocked[i]=
         localStorage.getItem('paddyLevel'+(i+1)+'Unlocked')==='true';
     }
 
-    for(let i=0;i<4;i++) {
+    for(let i=0;i<5;i++) {
       scores[i]=0;
       bestScores[i]=Number(
         localStorage.getItem('paddyBestScore'+(i+1))
@@ -73,7 +110,7 @@ function loadProgress() {
 }
 
 function unlockLevel(i) {
-  if(i<0 || i>=4) return;
+  if(i<0||i>=5) return;
 
   levelUnlocked[i]=true;
 
@@ -127,7 +164,8 @@ const achievementList = [
   {id:'levelChampion',name:'Level 1 Champion',desc:'Complete Level 1'},
   {id:'paddyLegend',name:'Paddy Legend',desc:'Complete original levels'},
   {id:'waterMaster',name:'Water Master',desc:'Complete Level 3'},
-  {id:'ancientGuardian',name:'Ancient Guardian',desc:'Complete Level 4'}
+  {id:'ancientGuardian',name:'Ancient Guardian',desc:'Complete Level 4'},
+  {id:'royalGuardian',name:'Royal Guardian',desc:'Complete Level 5'}
 ];
 
 let unlockedAchievements=[];
@@ -177,7 +215,7 @@ function bestScore() {
 
 function saveBestScores() {
   try {
-    for(let i=0;i<4;i++) {
+    for(let i=0;i<5;i++) {
       localStorage.setItem('paddyBestScore'+(i+1),bestScores[i]);
     }
   } catch(e) {}
@@ -195,7 +233,7 @@ function addScore(points) {
 // Bell Sound
 function snd(f,d=1.2,v=.12) {
   try {
-    aud=aud || new (window.AudioContext || window.webkitAudioContext)();
+    aud=aud||(new (window.AudioContext||window.webkitAudioContext)());
 
     if(aud.state==='suspended') aud.resume();
 
@@ -239,7 +277,15 @@ function gateMelody(sequence) {
   });
 }
 
+// Bell Positions
 function pos(i) {
+  if(b.length===9) {
+    return {
+      x:60+(i%3)*120,
+      y:300+Math.floor(i/3)*65
+    };
+  }
+
   return {
     x:32+i*(W-64)/(b.length-1),
     y:340+(i%2)*36
@@ -332,7 +378,7 @@ function drawCelebration() {
 
 // Start Level
 function begin(i) {
-  if(i<0 || i>=LV.length || !levelUnlocked[i]) return;
+  if(i<0||i>=LV.length||!levelUnlocked[i]) return;
 
   if(st==='title'||st==='done'||st==='win') {
     totalGamesPlayed++;
@@ -370,9 +416,9 @@ function begin(i) {
 
 // Bell Activation
 function ring(i,d) {
-  if(!b[i] || b[i].d>0) return;
+  if(!b[i]||b[i].d>0) return;
 
-  const duration=lv===0 ? d : 8;
+  const duration=lv===0?d:8;
 
   b[i].r=Math.max(0,b[i].r,duration);
   b[i].hit=.28;
@@ -380,7 +426,7 @@ function ring(i,d) {
 }
 
 function hit(i) {
-  if(!b[i] || b[i].d>0) return;
+  if(!b[i]||b[i].d>0) return;
 
   totalBellsPlayed++;
   saveGameStats();
@@ -395,15 +441,19 @@ function hit(i) {
 
   if(lv===0) {
     for(const j of [i-1,i+1]) {
-      if(b[j] && b[j].d<=0) b[j].p=.2;
+      if(b[j]&&b[j].d<=0) b[j].p=.2;
     }
   }
 }
 
 function on() {
   return b.map((q,i)=>q.r>0?i:-1).filter(i=>i>=0);
-}// Game Update
+}
+
+// Game Update
 function tick(dt) {
+  updateAmbientParticles(dt);
+
   if(achievementTimer>0) {
     achievementTimer=Math.max(0,achievementTimer-dt);
   }
@@ -419,7 +469,7 @@ function tick(dt) {
     return;
   }
 
-  if(paused || st!=='play') return;
+  if(paused||st!=='play') return;
 
   const T=LV[lv];
 
@@ -442,15 +492,19 @@ function tick(dt) {
 
   nt-=dt;
 
-  if(T.surge && (sg-=dt)<=0) {
+  // Monsoon Surge
+  if(T.surge&&(sg-=dt)<=0) {
     sg=15;
-    const i=Math.floor(Math.random()*b.length);
 
-    b[i].d=2.2;
-    b[i].r=0;
-    b[i].p=0;
+    for(let k=0;k<T.surge;k++) {
+      const i=Math.floor(Math.random()*b.length);
 
-    note='Monsoon surge!';
+      b[i].d=2.2;
+      b[i].r=0;
+      b[i].p=0;
+    }
+
+    note=T.surge>1?'Double monsoon surge!':'Monsoon surge!';
     nt=1.6;
   }
 
@@ -466,14 +520,14 @@ function tick(dt) {
   });
 
   for(let i=0;i<b.length-1;i++) {
-    const active=b[i].r>0 || b[i+1].r>0;
+    const active=b[i].r>0||b[i+1].r>0;
     rot[i]=(rot[i]||0)+(active?5*dt:1.2*dt);
   }
 
   const s=on();
   const t=T.G[g];
 
-  if(s.length===t.length && s.every((v,k)=>v===t[k])) {
+  if(s.length===t.length&&s.every((v,k)=>v===t[k])) {
     ok+=dt;
   } else {
     ok=0;
@@ -518,7 +572,12 @@ function tick(dt) {
       }
 
       if(lv===3) {
+        unlockLevel(4);
         unlockAchievement('ancientGuardian');
+      }
+
+      if(lv===4) {
+        unlockAchievement('royalGuardian');
       }
 
       transitionActive=true;
@@ -732,7 +791,7 @@ function drawBell(q,i,p,R,tg) {
 
 // Achievement Notification
 function drawAchievementNotification() {
-  if(achievementTimer<=0 || !achievementMessage) return;
+  if(achievementTimer<=0||!achievementMessage) return;
 
   x.save();
   x.globalAlpha=Math.min(1,achievementTimer);
@@ -767,14 +826,14 @@ function drawAchievementList() {
 
   achievementList.forEach((a,i)=>{
     const unlocked=unlockedAchievements.includes(a.id);
-    const yy=210+i*40;
+    const yy=210+i*34;
 
     x.fillStyle=unlocked?'rgba(168,240,198,.12)':'rgba(180,180,180,.08)';
-    x.fillRect(35,yy-20,290,34);
+    x.fillRect(35,yy-18,290,29);
 
-    T(unlocked?'🏆':'🔒',52,yy,17,unlocked?'#ffe08a':'#aaaaaa');
-    T(a.name,78,yy-3,13,unlocked?'#ffffff':'#aaaaaa','left');
-    T(unlocked?'UNLOCKED':'LOCKED',78,yy+12,10,unlocked?'#a8f0c6':'#aaaaaa','left');
+    T(unlocked?'🏆':'🔒',52,yy,15,unlocked?'#ffe08a':'#aaaaaa');
+    T(a.name,78,yy-3,12,unlocked?'#ffffff':'#aaaaaa','left');
+    T(unlocked?'UNLOCKED':'LOCKED',78,yy+10,9,unlocked?'#a8f0c6':'#aaaaaa','left');
   });
 
   x.fillStyle='#e6c46b';
@@ -804,13 +863,13 @@ function drawLevelButton(label,y,unlocked) {
   x.save();
 
   x.fillStyle=unlocked?'#e6c46b':'#777777';
-  x.fillRect(55,y,250,42);
+  x.fillRect(55,y,250,38);
 
   x.strokeStyle='#80501f';
   x.lineWidth=2;
-  x.strokeRect(55,y,250,42);
+  x.strokeRect(55,y,250,38);
 
-  T(label,W/2,y+27,14,unlocked?'#173c32':'#eeeeee');
+  T(label,W/2,y+25,12,unlocked?'#173c32':'#eeeeee');
   x.restore();
 }
 
@@ -843,13 +902,14 @@ function drawTitleScreen() {
     'LEVEL 1 - STARTER TERRACE',
     'LEVEL 2 - ADVANCED TERRACE',
     'LEVEL 3 - EMERALD TERRACES',
-    'LEVEL 4 - ANCIENT WATERWAYS'
+    'LEVEL 4 - ANCIENT WATERWAYS',
+    'LEVEL 5 - ROYAL PADDY FIELDS'
   ];
 
-  for(let i=0;i<4;i++) {
+  for(let i=0;i<5;i++) {
     drawLevelButton(
       levelUnlocked[i]?names[i]:('LEVEL '+(i+1)+' - LOCKED'),
-      220+i*55,
+      210+i*48,
       levelUnlocked[i]
     );
   }
@@ -875,6 +935,9 @@ function draw() {
     x.fillRect(0,110+k*100,W,4);
   }
 
+  // Phase 24 - Firefly Visual Effect
+  drawAmbientParticles();
+
   if(b.length) {
     const Tt=LV[lv];
     const tg=Tt.G[Math.min(g,Tt.G.length-1)];
@@ -895,7 +958,7 @@ function draw() {
     }
 
     b.forEach((q,i)=>{
-      const p=pos(i),R=b.length>5?23:26;
+      const p=pos(i),R=b.length>5?20:26;
       drawBell(q,i,p,R,tg);
     });
 
@@ -996,7 +1059,7 @@ function draw() {
 
     if(nt>0) T(note,W/2,74,15,'#ffd86b');
 
-    if(lv===0 && st==='play') {
+    if(lv===0&&st==='play') {
       const h=b.findIndex((_,i)=>{
         const s=[i-1,i,i+1].filter(j=>j>=0&&j<b.length);
         return s.length===tg.length&&s.every((v,k)=>v===tg[k]);
@@ -1039,6 +1102,7 @@ function draw() {
       'Level 2: '+scores[1],
       'Level 3: '+scores[2],
       'Level 4: '+scores[3],
+      'Level 5: '+scores[4],
       'Total Score: '+scores.reduce((a,b)=>a+b,0),
       'Best: '+bestScores.join(' / '),
       'Tap or click to return to title'
@@ -1093,9 +1157,9 @@ c.addEventListener('pointerdown',e=>{
     }
 
     if(px>=55&&px<=305) {
-      for(let i=0;i<4;i++) {
-        const y=220+i*55;
-        if(py>=y&&py<=y+42) return begin(i);
+      for(let i=0;i<5;i++) {
+        const y=210+i*48;
+        if(py>=y&&py<=y+38) return begin(i);
       }
     }
 
@@ -1125,7 +1189,7 @@ c.addEventListener('pointerdown',e=>{
 
   if(px>W-50&&py<50) return begin(lv);
 
-  let best=-1,bd=40;
+  let best=-1,bd=38;
 
   b.forEach((_,i)=>{
     const p=pos(i);
@@ -1176,6 +1240,7 @@ addEventListener('keydown',e=>{
     else if(st==='title'&&e.key==='2') begin(1);
     else if(st==='title'&&e.key==='3') begin(2);
     else if(st==='title'&&e.key==='4') begin(3);
+    else if(st==='title'&&e.key==='5') begin(4);
     else if(e.key===' '||e.key==='Enter') {
       if(st==='win') begin(1);
       else if(st==='done') st='title';
