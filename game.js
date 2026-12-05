@@ -25,6 +25,19 @@ let transitionNext='win';
 let celebrationParticles=[];
 let celebrationActive=false;
 
+// Phase 14 - Score System
+let score1=0;
+let score2=0;
+
+function currentScore() {
+  return lv===0 ? score1 : score2;
+}
+
+function addScore(points) {
+  if(lv===0) score1+=points;
+  else score2+=points;
+}
+
 // Phase 7 - Improved Bell Sound
 function snd(f,d=1.2,v=.12) {
   try {
@@ -181,6 +194,14 @@ function begin(i) {
   splashes=[];
   waterRipples=[];
 
+  // Phase 14 - Reset selected level score
+  if(i===0) {
+    score1=0;
+    score2=0;
+  } else {
+    score2=0;
+  }
+
   // Phase 12 - Reset transition
   transitionTime=0;
   transitionActive=false;
@@ -288,6 +309,10 @@ function tick(dt) {
 
   if(ok>.15) {
     ok=0;
+
+    // Phase 14 - Award points for completed gate
+    addScore(t.length*10);
+
     g++;
     w=Math.max(0,w-.2);
     gateMelody(t.map(v=>F[v]));
@@ -632,6 +657,9 @@ function draw() {
     T('↻',W-26,30,24,'#ffd86b');
     T('Flood '+Math.round(w*100)+'%',14,54,14,w>.7?'#ff8a7a':'#bfe0ff','left');
 
+    // Phase 14 - Live score display
+    T('Score: '+currentScore(),W-14,58,15,'#ffe08a','right');
+
     if(nt>0) T(note,W/2,74,15,'#ffd86b');
 
     if(lv==0&&st=='play') {
@@ -657,6 +685,7 @@ function draw() {
 
   if(st=='win') ov('Level 1 clear!',[
     'The calm terraces are unlocked.',
+    'Level 1 Score: '+score1,
     'Level 2: coupled gears and surges.',
     '',
     'Tap or click for Level 2'
@@ -664,12 +693,16 @@ function draw() {
 
   if(st=='lose') ov('Flooded!',[
     'The monsoon runoff overflowed.',
+    'Current Score: '+currentScore(),
     '',
     'Tap or click to restart instantly'
   ]);
 
   if(st=='done') ov('Both stages complete!',[
     'The sluices sing in harmony.',
+    'Level 1 Score: '+score1,
+    'Level 2 Score: '+score2,
+    'Total Score: '+(score1+score2),
     '',
     'Tap or click to play again'
   ]);
