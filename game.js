@@ -14,6 +14,7 @@ let lv=0, st='title', b=[], g=0, w=.2, ok=0;
 let sg=7, note='', nt=0, rot=[], lock=0, aud;
 let waterTime=0;
 let splashes=[];
+let waterRipples=[];
 
 // Phase 7 - Improved Bell Sound
 function snd(f,d=1.2,v=.12) {
@@ -73,7 +74,7 @@ function pos(i) {
   };
 }
 
-// Phase 9 - Water splash particles when a bell is clicked
+// Phase 9 - Water splash particles
 function createSplash(px,py) {
   for(let k=0;k<12;k++) {
     const a=(Math.PI*2*k/12)+(Math.random()-.5)*.35;
@@ -91,6 +92,17 @@ function createSplash(px,py) {
   }
 }
 
+// Phase 10 - Water Ripple Effect
+function createWaterRipple(px,py) {
+  waterRipples.push({
+    x:px,
+    y:py,
+    radius:2,
+    life:1,
+    maxLife:1
+  });
+}
+
 function begin(i) {
   lv=i;
   b=[];
@@ -103,6 +115,7 @@ function begin(i) {
   note=''; nt=0; st='play'; lock=Date.now();
   waterTime=0;
   splashes=[];
+  waterRipples=[];
 }
 
 function ring(i,d) {
@@ -144,6 +157,14 @@ function tick(dt) {
     p.y+=p.vy*dt;
     p.vy+=150*dt;
     p.life-=dt;
+  });
+
+  // Phase 10 - Update water ripples
+  waterRipples=waterRipples.filter(r=>r.life>0);
+
+  waterRipples.forEach(r=>{
+    r.radius+=90*dt;
+    r.life-=dt*.8;
   });
 
   nt-=dt;
@@ -438,6 +459,22 @@ function draw() {
 
     x.stroke();
 
+    // Phase 10 - Expanding circular water ripples
+    waterRipples.forEach(r=>{
+      x.save();
+      x.globalAlpha=Math.max(0,r.life/r.maxLife);
+      x.strokeStyle='#d8f5ff';
+      x.lineWidth=2;
+
+      x.beginPath();
+      x.arc(r.x,r.y,r.radius,0,Math.PI*2);
+      x.stroke();
+
+      x.restore();
+    });
+
+    x.globalAlpha=1;
+
     // Small flowing ripple lines
     x.strokeStyle='rgba(210,240,255,.30)';
     x.lineWidth=1;
@@ -453,7 +490,7 @@ function draw() {
       x.stroke();
     }
 
-    // Phase 9 - Draw water droplets from clicked bells
+    // Phase 9 - Draw water droplets
     splashes.forEach(p=>{
       x.globalAlpha=Math.max(0,p.life/p.maxLife);
       x.fillStyle='#b9efff';
@@ -552,6 +589,10 @@ c.addEventListener('pointerdown',e=>{
     hit(best);
     const p=pos(best);
     createSplash(p.x,p.y+24);
+
+    // Phase 10 - Create ripple on water surface
+    const waterY=H-w*(H-110);
+    createWaterRipple(p.x,waterY);
   }
 });
 
